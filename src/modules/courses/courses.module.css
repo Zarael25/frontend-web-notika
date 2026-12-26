@@ -1,0 +1,64 @@
+.page { display: grid; gap: 20px; min-width: 0; overflow-wrap: anywhere; }
+.header, .tools, .grade, .actions, .page footer, .page button, .shift {
+  display: flex; align-items: center; gap: 10px;
+}
+.header { flex-wrap: wrap; justify-content: space-between; }
+.page h1 { font-size: clamp(1.75rem,3vw,2.15rem); letter-spacing: -.04em; }
+.page p { color: var(--muted); margin-top: 6px; font-size: .87rem; }
+.page button { font-weight: 700; padding: 12px 16px; border-radius: 24px; font-size: .87rem; }
+.page button:hover { background: var(--subtle); }
+.page .primary { color: var(--ink); background: var(--lime); }
+.page .primary:hover { background: #b1e600; }
+.card, .page dialog { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.card { overflow: hidden; min-width: 0; }
+.card:has(> h1) { padding: 24px; }
+.tools { padding: 20px; }
+.tools label { flex: 1; position: relative; min-width: 0; }
+.tools svg { position: absolute; top: 13px; left: 13px; color: var(--muted); }
+.page select, .page input {
+  background: var(--surface); min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 12px; font-size: .85rem; font-weight: 550;
+}
+.tools input { width: 100%; padding-left: 40px; }
+.page table { width: 100%; border-collapse: collapse; text-align: center; font-size: .88rem; }
+.page th, .page td { padding: 16px 8px; border-block: 1px solid var(--line); }
+.page thead th { background: var(--canvas); color: var(--muted); font-size: .8rem; }
+.page th:first-child { padding-left: 20px; text-align: left; }
+.grade span { background: var(--cyan); color: var(--ink); display: grid; place-items: center; width: 41px; height: 41px; border-radius: 13px; font: 700 1.08rem var(--heading); }
+.shift, .actions { justify-content: center; gap: 6px; }
+.shift svg { color: var(--focus); }
+.actions button, .page dialog .header button { padding: 10px; border-radius: 12px; background: var(--canvas); }
+.page small { display: none; }
+.page td b { border-radius: 20px; background: var(--subtle); color: var(--muted); padding: 5px 11px; font-size: .78rem; }
+.page td b[data-active=true] { background: light-dark(#e0f9e9,#10362e); color: light-dark(#11673e,#75eeb3); }
+.page .caption { padding: 16px 20px; margin: 0; font-size: .82rem; }
+.empty { padding: 36px 14px; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.empty button { color: var(--focus); }
+.page [role=status] { margin: 0; background: var(--subtle); padding: 12px 18px; border-radius: 12px; color: var(--text); }
+.page dialog { width: min(470px,94vw); margin: auto; padding: 24px; }
+.page dialog::backdrop { background: #02061780; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin: 22px 0; }
+.fields label { display: grid; gap: 6px; font-weight: 650; font-size: .86rem; }
+.fields input { text-transform: uppercase; }
+.page footer { justify-content: flex-end; margin-top: 22px; }
+.page [role=alert] { color: var(--danger); }
+@media(max-width: 830px) {
+  .tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 14px; }
+  .tools label { grid-column: 1/-1; }
+  .tools select { padding: 0 4px; font-size: .76rem; }
+  .page table, .page tbody { display: block; }
+  .page thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .page tbody tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 15px; border-top: 1px solid var(--line); }
+  .page th:first-child, .page td { border: none; padding: 0; text-align: left; }
+  .page small { display: inline; font-size: .85rem; }
+  .page td:nth-child(5) { grid-area: 1 / 2; justify-self: end; }
+  .page td:nth-child(6) { grid-area: 2 / 2 / 4; }
+  .shift { justify-content: flex-start; }
+  .page td:nth-child(4) { grid-column: 1; }
+  .page .caption { border-top: 1px solid var(--line); }
+}
+@media(max-width: 420px) {
+  .fields { grid-template-columns: 1fr; }
+  .page dialog { padding: 16px; }
+  .page footer { gap: 2px; }
+}

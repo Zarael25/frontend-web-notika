@@ -1,6 +1,8 @@
 # Notika · Administrador web
 
-M02.03 muestra el inicio de sesión de prueba en la ruta principal. Selecciona Administrador o Luzmin para rellenar el formulario y pulsa Ingresar. La sesión termina al cerrar sesión o recargar. Usa solo las cuentas ficticias. La autenticación y autorización mediante la API siguen pendientes.
+Selecciona Administrador o Luzmin en la ruta principal y pulsa Ingresar. La demo abre `/dashboard`. El perfil de prueba y los filtros de consulta se mantienen al recargar la pestaña y se eliminan al cerrar sesión. La preferencia del menú plegado se guarda en el navegador.
+
+Las rutas y los perfiles visibles se definen en `src/modules/navigation/routes.ts`. El menú y las vistas consultan la misma lista. El perfil simulado en `sessionStorage` solo controla la interfaz. Usa exclusivamente datos ficticios. La API deberá autenticar al usuario y verificar cada operación por rol, clase y matrícula.
 
 La [galería de identidad visual](http://127.0.0.1:3000/diseno) permanece en `/diseno`. El proyecto se ejecuta independientemente de la aplicación móvil.
 

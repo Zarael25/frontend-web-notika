@@ -1,0 +1,108 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px clamp(22px, 3vw, 46px);
+  min-height: 136px;
+  background: light-dark(var(--ink), #141b33);
+  border: 1px solid light-dark(var(--ink), var(--line));
+  color: white;
+  border-radius: 26px;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#ffffff40 1px, transparent 1px) center/18px 18px,
+    radial-gradient(ellipse at 86% 75%, #a78bfa52, transparent 60%);
+  mask-image: linear-gradient(90deg, transparent 25%, black 90%);
+}
+.hero > svg { width: 37%; max-width: 196px; --text: white; }
+.hero p { font-weight: 750; color: var(--lime); text-transform: uppercase; font-size: .72rem; letter-spacing: .14em; }
+.hero h1 { font-size: clamp(2rem, 3vw, 2.5rem); margin: 5px 0; letter-spacing: -.04em; }
+.hero span { font-size: .92rem; color: #dbe4f3; }
+.dashboard { display: grid; gap: 24px; }
+.dashboard h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.025em; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.heading small { color: var(--muted); font-size: .8rem; }
+.metrics, .actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.metrics a, .actions a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  position: relative;
+}
+.metrics a:hover, .actions a:hover { border-color: var(--control); background: var(--subtle); }
+.metrics span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  flex: none;
+  color: var(--ink);
+  background: var(--cyan);
+}
+.metrics [data-color="lime"] { background: var(--lime); }
+.metrics [data-color="violet"] { background: var(--violet); }
+.metrics [data-color="amber"] { background: #ffca61; }
+.metrics [data-color="pink"] { background: #fda4c6; }
+.metrics [data-color="blue"] { background: #8dbbff; }
+.metrics div { color: var(--muted); font-size: .86rem; font-weight: 550; }
+.metrics strong { display: block; color: var(--text); font: 700 2rem/1.1 var(--heading); margin-bottom: 4px; }
+.metrics a > svg { position: absolute; right: 14px; top: 14px; color: var(--muted); }
+.actions a { font-weight: 600; font-size: .9rem; gap: 10px; padding-block: 15px; }
+.actions svg { flex: none; }
+.actions svg:last-child { color: var(--muted); margin-left: auto; }
+@media (max-width: 1000px) {
+  .metrics, .actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 650px) {
+  .hero { padding: 16px; min-height: 124px; }
+  .hero h1 { font-size: 1.7rem; }
+  .hero span { font-size: .82rem; }
+  .hero > svg { width: 29%; }
+  .dashboard h2 { font-size: 1.16rem; }
+  .heading small { font-size: .72rem; }
+  .actions { grid-template-columns: 1fr; }
+  .metrics { gap: 9px; }
+  .metrics a { display: block; padding: 12px; }
+  .metrics a > svg { right: 9px; top: 10px; }
+  .metrics span { position: absolute; width: 34px; height: 34px; border-radius: 10px; }
+  .metrics span svg { width: 19px; }
+  .metrics strong { line-height: 34px; font-size: 1.55rem; margin: 0 0 8px 42px; }
+  .metrics div { font-size: .82rem; }
+}
+@media (max-width: 365px) {
+  .metrics a > svg, .hero > svg { display: none; }
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 54px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.empty p { max-width: 460px; color: var(--muted); }
+.empty a { padding: 12px 20px; background: var(--lime); color: var(--ink); border-radius: 25px; font-weight: 700; }
+.hero div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .metrics a:has(+ div), .metrics a:nth-child(7):last-child { grid-column: 1 / -1; }
+}

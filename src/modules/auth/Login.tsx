@@ -1,13 +1,16 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Badge, Button } from "@/shared/ui/Controls";
+import { redirect } from "next/navigation";
+import { setSession, useSession } from "./session";
+import { Button } from "@/shared/ui/Controls";
 import { Icon } from "@/shared/ui/Icon";
+import { readAccess } from "./access";
 import { demoAccounts, matchAccount, type DemoAccount } from "./demo";
 import styles from "./login.module.css";
 
 export function Login() {
-  const [active, setActive] = useState<DemoAccount | null>(null);
+  const active = useSession();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
@@ -37,28 +40,20 @@ export function Login() {
       passwordInput.current?.focus();
       return;
     }
+    if (account.role === "assistant" && !readAccess().enabled) {
+      setError("Acceso de Luzmin pausado en esta pestaña. El administrador puede reactivarlo en Usuarios y permisos.");
+      return;
+    }
     fill();
-    setActive(account);
+    setSession(account);
   }
 
-  if (active) {
-    return (
-      <section className={styles.card} aria-label="Sesión de demostración">
-        <Badge tone={active.role === "admin" ? "draft" : "info"}>
-          {active.role === "admin" ? "Administrador" : "Asistente"}
-        </Badge>
-        <h1 tabIndex={-1} ref={node => { node?.focus(); }}>¡Hola, {active.name}!</h1>
-        <p className={styles.description}>{active.scope}</p>
-        <p className={styles.note}>Sesión de prueba. Los datos reales todavía no están conectados.</p>
-        <Button variant="secondary" onClick={() => setActive(null)}>Cerrar sesión</Button>
-      </section>
-    );
-  }
+  if (active) redirect("/dashboard");
 
   return (
     <section className={styles.card} aria-labelledby="login-title">
       <h1 id="login-title">Iniciar sesión</h1>
-      <p className={styles.description}>Accede al panel de Notika.</p>
+      <p className={styles.description}>Acceso para administración y asistentes. Si eres estudiante, ingresa desde la app móvil de Notika.</p>
       <form onSubmit={signIn} onChange={() => setError("")} autoComplete="off">
         <div>
           <label htmlFor="username">Usuario</label>

@@ -1,4 +1,8 @@
+import type { Access } from "./access";
+
 // Public fixtures for the UI prototype. These roles grant no access to an API.
+export type WebRole = "admin" | "assistant";
+
 export const demoAccounts = [
   {
     role: "admin", name: "Álvaro", label: "Administrador",
@@ -8,11 +12,13 @@ export const demoAccounts = [
   {
     role: "assistant", name: "Luzmin", label: "Luzmin",
     username: "luzmin.demo", password: "notika-luzmin",
-    scope: "Comparación de calificaciones y preparación de borradores. Solo el administrador puede aprobar cambios, publicar y enviar avisos.",
+    scope: "Acceso limitado a la clase asignada. El docente decide qué consultas y ajustes puedes preparar. Solo él aprueba cambios y autoriza avisos.",
   },
-] as const;
+] as const satisfies readonly {
+  role: WebRole; name: string; label: string; username: string; password: string; scope: string;
+}[];
 
-export type DemoAccount = (typeof demoAccounts)[number];
+export type DemoAccount = (typeof demoAccounts)[number] & { access?: Access };
 
 export function matchAccount(username: string, password: string) {
   return demoAccounts.find(account =>

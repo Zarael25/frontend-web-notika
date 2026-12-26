@@ -1,0 +1,39 @@
+.dialog {
+  width: min(590px, calc(100vw - 24px));
+  max-height: 94dvh;
+  max-width: none;
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(18px, 4vw, 30px);
+}
+.dialog::backdrop { background: #02061780; }
+.heading, .logo, .dialog footer { display: flex; align-items: center; gap: 14px; }
+.heading { justify-content: space-between; }
+.heading h2 { font-size: 1.6rem; }
+.heading button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--subtle); }
+.dialog p { color: var(--muted); font-size: .82rem; margin-top: 4px; }
+.logo { margin: 22px 0; }
+.logo > div:first-child { display: grid; place-items: center; width: 64px; height: 64px; background: var(--subtle); border-radius: 16px; flex-shrink: 0; }
+.dialog button { font-weight: 700; font-size: .87rem; }
+.logo button { color: var(--focus); margin-right: 12px; }
+.logo button + button, .dialog [role=alert] { color: var(--danger); }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.fields label { display: grid; gap: 7px; font-size: .84rem; font-weight: 650; }
+.fields label:first-child, .fields label:last-child { grid-column: 1/-1; }
+.fields input, .fields select { width: 100%; min-width: 0; font-weight: 500; font-size: .9rem; border: 1px solid var(--line); border-radius: 11px; height: 44px; padding: 0 12px; background: var(--canvas); }
+.dialog footer { margin-top: 24px; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 20px; }
+.dialog footer button { border-radius: 28px; padding: 12px 18px; }
+.dialog footer button:hover { background: var(--subtle); }
+.dialog footer button[type=submit] { background: var(--lime); color: var(--ink); }
+.dialog footer button[type=submit]:hover { background: #b1e600; }
+@media(max-width: 510px) {
+  .fields { grid-template-columns: minmax(0,1fr); gap: 9px; }
+  .fields label { gap: 4px; }
+  .logo { margin-block: 14px; }
+  .dialog footer { gap: 4px; flex-wrap: wrap; margin-top: 15px; padding-top: 12px; }
+  .dialog footer button { padding-inline: 10px; }
+  .heading h2 { font-size: 1.3rem; }
+}

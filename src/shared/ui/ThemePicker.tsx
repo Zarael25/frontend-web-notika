@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Icon } from "./Icon";
 import styles from "./ui.module.css";
 
@@ -15,11 +15,17 @@ function applyTheme(theme: string) {
   document.cookie = "notika-theme=" + theme + "; Path=/; Max-Age=31536000; SameSite=Lax";
 }
 
-export function ThemePicker({ initial }: { initial: string }) {
-  const [selected, setSelected] = useState(initial);
+function subscribe(refresh: () => void) {
+  window.addEventListener("notika-theme", refresh);
+  return () => window.removeEventListener("notika-theme", refresh);
+}
+
+export function ThemePicker({ initial = "system" }: { initial?: string }) {
+  const selected = useSyncExternalStore(subscribe,
+    () => document.documentElement.getAttribute("data-theme") || initial, () => initial);
   function choose(theme: string) {
     applyTheme(theme);
-    setSelected(theme);
+    window.dispatchEvent(new Event("notika-theme"));
   }
 
   return (
