@@ -1,0 +1,44 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 2rem 1rem;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at center, #f8fafc 18%, transparent 78%),
+    radial-gradient(#d7deea 1px, transparent 1px) center / 24px 24px;
+}
+
+.screen img {
+  width: clamp(9rem, 22vw, 13rem);
+  height: auto;
+}
+
+.screen h1 {
+  margin: 1.5rem 0 1rem;
+  font: 650 clamp(1.7rem, 4vw, 2.6rem) / 1.15 "Outfit Variable", sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.screen p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 2rem;
+  color: white;
+  background: #020617;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.screen p::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #c6ff00;
+}

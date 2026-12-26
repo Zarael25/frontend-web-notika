@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="512" height="448" viewBox="0 0 512 448" fill="#020617">
+<title>Notika · 06</title>
+<g id="Simbolo" inkscape:groupmode="layer" inkscape:label="Símbolo">
+<g id="Lentes" fill="none" stroke="#020617" stroke-width="31" stroke-linecap="round">
+<path d="M81 192H99M245 192H267M413 192H431"/>
+<circle cx="169" cy="192" r="68"/><circle cx="343" cy="192" r="68"/></g>
+<circle cx="169" cy="192" r="17.5"/>
+<path id="Check" d="M319 196L336 213L369 179" fill="none" stroke="#A78BFA" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Destello" fill="#22D3EE" d="M388 41Q391 33 394 41Q399 63 421 68Q429 71 421 74Q399 79 394 101Q391 109 388 101Q383 79 361 74Q353 71 361 68Q383 63 388 41Z"/>
+</g>
+<g transform="translate(5 9) scale(.938 1)" id="Notika" inkscape:groupmode="layer" inkscape:label="Notika" fill-rule="evenodd">
+<path id="n" d="M78 371V319Q78 311 86 311H99Q106 311 106 319C120 303 151 306 151 338V371Q151 379 143 379H130Q122 379 122 371V342C122 330 107 330 107 343V371Q107 379 99 379H86Q78 379 78 371Z"/>
+<path id="o" d="M193 309C243 309 243 381 193 381C143 381 143 309 193 309M193 334A10 11 0 1 0 193 356A10 11 0 1 0 193 334"/>
+<path id="t" d="M240 311V302Q240 294 248 294H261Q269 294 269 302V311H277Q284 311 284 318V328Q284 335 277 335H269V349Q269 356 278 355Q285 354 285 362V372Q285 381 266 380Q240 380 240 354V335Q231 335 231 328V318Q231 311 240 311Z"/>
+<circle cx="305" cy="298" r="10"/><rect x="291" y="311" width="28" height="68" rx="7"/>
+<path id="k" d="M326 371V296Q326 288 334 288H347Q355 288 355 296V333L370 315Q373 311 378 311H396Q406 311 399 320L378 343L400 371Q406 379 396 379H376Q371 379 368 374L355 356V371Q355 379 347 379H334Q326 379 326 371Z" transform="translate(18 0) scale(.94 1)"/>
+<path id="a" d="M407 317Q407 311 415 311H428Q436 311 436 319V371Q436 379 428 379H415Q407 379 407 373C388 392 360 375 360 345C360 315 388 298 407 317M398 334A10 11 0 1 0 398 356A10 11 0 1 0 398 334" transform="translate(63 0) scale(.94 1)"/>
+</g></svg>
