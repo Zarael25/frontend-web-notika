@@ -1,5 +1,7 @@
+import { requireAccount } from "@/modules/auth/server";
+import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
-import { routeFor } from "@/modules/navigation/routes";
+import { canVisit, routeFor } from "@/modules/navigation/routes";
 import { PanelContent } from "@/modules/navigation/PanelContent";
 
 type Props = {
@@ -14,7 +16,9 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function SectionPage({ params, searchParams }: Props) {
   const { section } = await params;
-  if (!routeFor("/" + section)) notFound();
+  const route = routeFor("/" + section);
+  if (!route) notFound();
+  if (!canVisit(await requireAccount(), route.slug)) redirect("/dashboard");
   const { accion, indicador } = await searchParams;
   return <PanelContent slug={section} action={accion} metric={indicador} />;
 }

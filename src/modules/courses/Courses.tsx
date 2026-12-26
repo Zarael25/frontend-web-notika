@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { GraduationCap, Moon, Pencil, Plus, Power, Search, Sun, Sunset, X } from "lucide-react";
-import type { WebRole } from "../auth/demo";
+import type { WebRole } from "../auth/account";
 import { saveRegistry, type Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
 import { terms } from "../periods/calendar";

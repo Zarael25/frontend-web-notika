@@ -2,12 +2,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { Brand, Glasses } from "@/shared/ui/Brand";
-import type { DemoAccount } from "@/modules/auth/demo";
+import type { WebAccount } from "@/modules/auth/account";
 import { canVisit, routes, type Route } from "./routes";
 import styles from "./panel.module.css";
 
 type Props = {
-  account: DemoAccount;
+  account: WebAccount;
   current: Route;
   compact?: boolean;
   onClose?: () => void;

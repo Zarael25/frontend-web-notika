@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Check, Pencil, Plus, Search, X } from "lucide-react";
-import type { WebRole } from "../auth/demo";
+import type { WebRole } from "../auth/account";
 import { coursesFor, type Course } from "../courses/catalog";
 import { saveRegistry, type Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";

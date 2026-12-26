@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useRecentAudit } from "../evaluation/Evaluation";
 import { useState } from "react";
 import { Sparkles, UserRound } from "lucide-react";
-import type { WebRole } from "@/modules/auth/demo";
+import type { WebRole } from "@/modules/auth/account";
 import { useAcademicFilters } from "@/modules/navigation/AcademicSelector";
 import styles from "./activity.module.css";
 

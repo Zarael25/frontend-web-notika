@@ -1,6 +1,6 @@
 import type { Course } from "../courses/catalog";
 import { terms } from "../periods/calendar";
-import type { WebRole } from "@/modules/auth/demo";
+import type { WebRole } from "@/modules/auth/account";
 import { columns, enabled, type Workspace } from "../evaluation/model";
 import { noticeRecipients } from "../evaluation/Notices";
 

@@ -6,7 +6,7 @@ import { coursesFor, gradeLabel } from "../courses/catalog";
 import { delegatedSubject } from "../subjects/catalog";
 import { Dialog } from "../evaluation/Settings";
 import { defaults, grants, readAccess, saveAccess, type Access } from "./access";
-import { demoAccounts } from "./demo";
+
 import s from "../evaluation/evaluation.module.css";
 
 const keys = Object.keys(grants) as (keyof Access)[];
@@ -33,19 +33,20 @@ export function Users() {
   const scope = useAssignedClass();
   const changes = keys.filter(k => saved[k] !== draft[k]);
   const available = draft.enabled && draft.assigned && !!scope;
-  const [owner,assistant] = demoAccounts;
+  const owner = { name: "Álvaro", username: "demo-admin" };
+  const assistant = { name: "Luzmin", username: "demo-assistant" };
 
   function apply() {
     const stored = saveAccess(draft);
     setSaved(draft);
     setConfirm(false);
-    setMessage(stored ? "Permisos de prueba guardados. Cierra sesión y entra como Luzmin en esta pestaña para comprobarlos." :
+    setMessage(stored ? "Permisos de prueba guardados. La simulación no cambia el acceso real." :
       "El almacenamiento está bloqueado. La simulación se conserva solo hasta recargar.");
   }
 
   return <section className={s.page}>
     <div className={s.header}><div><h1>Usuarios y permisos</h1>
-      <p>Dos cuentas web de demostración · Acceso por rol y clase</p></div></div>
+      <p>Simulación de permisos · No modifica las cuentas de la API</p></div></div>
     <p className={s.note}><FlaskConical size={17}/>Los cambios se aplican únicamente en esta pestaña. No modifican cuentas institucionales.</p>
     <div className={s.card}>
       <div className={s.row}>
@@ -95,7 +96,7 @@ export function Users() {
       <LockKeyhole size={16}/><div className={s.grow}>{text}</div>
     </div>)}</div>
     {confirm && <Dialog title="Confirmar permisos de Luzmin" close={() => setConfirm(false)}>
-      <p>{!draft.enabled ? "Luzmin no podrá iniciar sesión en esta pestaña." : !available ?
+      <p>{!draft.enabled ? "Acceso desactivado en la simulación." : !available ?
         "Luzmin podrá entrar sin consultar datos académicos." : scope}</p>
       {changes.map(k => <p key={k}>{grants[k]} · <b>{draft[k] ? "Activar" : "Desactivar"}</b></p>)}
       <footer><button onClick={() => setConfirm(false)}>Cancelar</button>

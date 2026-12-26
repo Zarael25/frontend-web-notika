@@ -5,7 +5,7 @@ import {
   History, UserCog, Settings, UserRound, type LucideIcon,
 } from "lucide-react";
 import { defaults } from "@/modules/auth/access";
-import type { DemoAccount } from "@/modules/auth/demo";
+import type { WebAccount } from "@/modules/auth/account";
 
 export type Route = {
   slug: string;
@@ -51,7 +51,7 @@ const delegated: ReadonlySet<Section> = new Set<Section>([
   "notificaciones", "comunicados",
 ]);
 
-export function canVisit(account: DemoAccount, slug: Section) {
+export function canVisit(account: WebAccount, slug: Section) {
   if (account.role === "admin") return true;
   const access = account.access ?? defaults;
   if (account.role !== "assistant" || !access.enabled) return false;

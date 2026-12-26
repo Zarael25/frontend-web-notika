@@ -1,7 +1,7 @@
 import { delegatedSubject } from "../subjects/catalog";
 import { useState } from "react";
 import { Settings2, Eye, ListFilter, Plus, School, Search, SearchX, X } from "lucide-react";
-import type { WebRole } from "@/modules/auth/demo";
+import type { WebRole } from "@/modules/auth/account";
 import Image from "next/image";
 import { useRegistry } from "./useRegistry";
 import { coursesFor } from "../courses/catalog";

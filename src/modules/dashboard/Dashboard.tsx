@@ -4,7 +4,7 @@ import {
   ArrowUpRight, BellRing, BookOpen, ChartColumn, ChevronRight, ClipboardList, ClipboardPlus,
   Clock3, FileUp, GraduationCap, PenLine, Send, UserPlus, Users, type LucideIcon,
 } from "lucide-react";
-import type { DemoAccount } from "@/modules/auth/demo";
+import type { WebAccount } from "@/modules/auth/account";
 import { useAcademicFilters } from "@/modules/navigation/AcademicSelector";
 import { canVisit, type Section } from "@/modules/navigation/routes";
 import { useDisplayName } from "../auth/preferences";
@@ -40,7 +40,7 @@ export function dashboardDestination(slug: string, action?: string, metric?: str
     ?? metrics.find(item => item.section === slug && item.id === metric);
 }
 
-export function Dashboard({ account }: { account: DemoAccount }) {
+export function Dashboard({ account }: { account: WebAccount }) {
   const filters = useAcademicFilters();
   const displayName = useDisplayName(account);
   const { current } = useClassBook();

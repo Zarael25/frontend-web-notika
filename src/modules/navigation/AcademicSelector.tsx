@@ -6,7 +6,7 @@ import { useRegistry } from "@/modules/institutions/useRegistry";
 import { coursesFor, gradeLabel, type Course } from "../courses/catalog";
 import { delegatedSubject, subjectsFor, type Subject } from "../subjects/catalog";
 import { CalendarDays, School, Layers, BookOpen, GraduationCap, Users } from "lucide-react";
-import type { DemoAccount } from "@/modules/auth/demo";
+import type { WebAccount } from "@/modules/auth/account";
 import styles from "./panel.module.css";
 
 const fields = [
@@ -50,7 +50,7 @@ export function useAcademicFilters() {
 export function AcademicSelector({ configuring, classroom, role, children }: {
   configuring: boolean;
   classroom: boolean;
-  role: DemoAccount["role"];
+  role: WebAccount["role"];
   children: ReactNode;
 }) {
   const [values, setValues] = useState(restore);

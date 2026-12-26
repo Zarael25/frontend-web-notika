@@ -1,10 +1,13 @@
+import { currentAccount } from "@/modules/auth/server";
+import { redirect } from "next/navigation";
 import { Notebook } from "@/shared/ui/Notebook";
 import { Login } from "@/modules/auth/Login";
 import styles from "./page.module.css";
 
 export const metadata = { title: "Notika · Acceso al panel" };
 
-export default function Home() {
+export default async function Home() {
+  if (await currentAccount()) redirect("/dashboard");
   return (
     <main className={styles.screen}>
       <div className={styles.intro}>

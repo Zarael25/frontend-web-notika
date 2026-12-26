@@ -5,12 +5,12 @@ import { ThemePicker } from "@/shared/ui/ThemePicker";
 import { Dialog } from "../evaluation/Settings";
 import s from "../evaluation/evaluation.module.css";
 import { grants, readAccess } from "./access";
-import type { DemoAccount } from "./demo";
+import type { WebAccount } from "./account";
 import { defaultPush, defaultSeparator, savePreference, useDisplayName } from "./preferences";
-import { setSession } from "./session";
+import { signOut, useSession } from "./session";
 import { useAssignedClass } from "./Users";
 
-export function Profile({ account }: { account: DemoAccount }) {
+export function Profile({ account }: { account: WebAccount }) {
   const name = useDisplayName(account);
   const [draft,setDraft] = useState(name);
   const [message,setMessage] = useState("");
@@ -25,8 +25,8 @@ export function Profile({ account }: { account: DemoAccount }) {
     <div className={s.card}>
       <div className={s.row}>
         <span className={s.symbol} data-kind={admin ? "tp" : "ex"}>{admin ? <ShieldCheck/> : <Sparkles/>}</span>
-        <div className={s.grow}><h2>{name}</h2><p>{account.username} · {admin ? "Administrador" : "Asistente"}</p></div>
-        <span className={s.badge} data-state="ok">Sesión de prueba</span>
+        <div className={s.grow}><h2>{name}</h2><p>{admin ? "Administrador" : "Asistente"}</p></div>
+        <span className={s.badge} data-state="ok">Sesión activa</span>
       </div>
       <div className={s.row}><div className={s.grow}><h3>{admin ? "Todas las instituciones" :
         account.access?.assigned && scope ? scope : "Sin clase habilitada"}</h3><p>{account.scope}</p></div>
@@ -64,7 +64,7 @@ export function Profile({ account }: { account: DemoAccount }) {
     </div>
     {exit && <Dialog title="Cerrar sesión" close={() => setExit(false)}>
       <p>Se descartarán las notas, decisiones y eventos de esta sesión. Las preferencias de la pestaña se conservarán.</p>
-      <footer><button onClick={() => setExit(false)}>Cancelar</button><button className={s.primary} onClick={() => setSession(null)}>Cerrar sesión</button></footer>
+      <footer><button onClick={() => setExit(false)}>Cancelar</button><button className={s.primary} onClick={() => signOut()}>Cerrar sesión</button></footer>
     </Dialog>}
   </section>;
 }
@@ -112,7 +112,7 @@ export function GeneralSettings() {
 }
 
 export function AssistantScope({admin}: {admin:boolean}) {
-  const access = readAccess();
+  const access = useSession()?.access ?? readAccess();
   const scope = useAssignedClass();
   const active = !!scope && access.enabled && access.assigned;
   return <section className={s.page}>

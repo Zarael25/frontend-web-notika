@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { CalendarDays, Check, CircleCheck, LockKeyhole, Plus, Smartphone, X } from "lucide-react";
-import type { WebRole } from "../auth/demo";
+import type { WebRole } from "../auth/account";
 import { saveRegistry, type Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
 import { calendarFor, orderedYears, terms, type Calendar } from "./calendar";

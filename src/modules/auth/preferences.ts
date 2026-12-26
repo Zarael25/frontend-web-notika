@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { DemoAccount } from "./demo";
+import type { WebAccount } from "./account";
 
 const prefix = "notika.demo.preference.";
 const changed = "notika-preferences";
@@ -23,7 +23,7 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener(changed,listener);
 }
 
-export function useDisplayName(account?: DemoAccount | null) {
+export function useDisplayName(account?: WebAccount | null) {
   return useSyncExternalStore(subscribe, () =>
     account ? readPreference("name." + account.role) || account.name : "", () => "");
 }

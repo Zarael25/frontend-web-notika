@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, ChevronLeft, ChevronRight, Plus, Search, Undo2, Users, X } from "lucide-react";
-import type { WebRole } from "../auth/demo";
+import type { WebRole } from "../auth/account";
 import type { Course } from "../courses/catalog";
 import type { Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";

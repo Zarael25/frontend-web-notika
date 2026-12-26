@@ -1,8 +1,8 @@
 # Notika · Administrador web
 
-Selecciona Administrador o Luzmin en la ruta principal y pulsa Ingresar. La demo abre `/dashboard`. El perfil de prueba y los filtros de consulta se mantienen al recargar la pestaña y se eliminan al cerrar sesión. La preferencia del menú plegado se guarda en el navegador.
+Inicia la API y abre http://127.0.0.1:3000. Usa tu cuenta web. Next.js consulta el rol en la API y protege cada sección. El navegador guarda la sesión en la cookie HttpOnly `notika_panel`. El servidor la presenta a la API como `notika_web`. Cerrar sesión revoca el acceso en la API.
 
-Las rutas y los perfiles visibles se definen en `src/modules/navigation/routes.ts`. El menú y las vistas consultan la misma lista. El perfil simulado en `sessionStorage` solo controla la interfaz. Usa exclusivamente datos ficticios. La API deberá autenticar al usuario y verificar cada operación por rol, clase y matrícula.
+Las variables de servidor `NOTIKA_API_URL` y `NOTIKA_WEB_ORIGIN` tienen valores locales predeterminados `http://127.0.0.1:4000/api/v1` y `http://127.0.0.1:3000`. En producción usa HTTPS. Las clases, los datos académicos y el editor de permisos siguen siendo simulaciones. Usa datos ficticios.
 
 La [galería de identidad visual](http://127.0.0.1:3000/diseno) permanece en `/diseno`. El proyecto se ejecuta independientemente de la aplicación móvil.
 

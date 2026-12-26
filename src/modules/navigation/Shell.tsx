@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { redirect, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, PanelLeft, Settings, UserRound } from "lucide-react";
-import { useSession, setSession } from "@/modules/auth/session";
+import { useSession, signOut } from "@/modules/auth/session";
 import { useDisplayName } from "../auth/preferences";
 import { ThemePicker } from "@/shared/ui/ThemePicker";
 import { AcademicSelector } from "./AcademicSelector";
@@ -88,7 +88,7 @@ export function Shell({ theme, children }: { theme: string; children: ReactNode 
             <div><strong>{displayName}</strong><small>{admin ? "Administrador" : "Asistente"}</small></div>
             <Link href="/perfil" onClick={() => menu.current?.hidePopover()}><UserRound size={18} />Mi perfil</Link>
             {canVisit(account, "configuracion") && <Link href="/configuracion" onClick={() => menu.current?.hidePopover()}><Settings size={18} />Configuración</Link>}
-            <button onClick={() => setSession(null)}><LogOut size={18} />Cerrar sesión</button>
+            <button onClick={() => signOut()}><LogOut size={18} />Cerrar sesión</button>
           </div>
         </header>
         <main className={styles.main}>
