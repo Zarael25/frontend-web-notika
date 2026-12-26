@@ -1,6 +1,10 @@
 # Notika · Administrador web
 
-M02.01 incluye la pantalla de arranque y los recursos de marca. El acceso por rol y la conexión a la API están pendientes. El proyecto se ejecuta independientemente de la aplicación móvil.
+M02.03 muestra el inicio de sesión de prueba en la ruta principal. Selecciona Administrador o Luzmin para rellenar el formulario y pulsa Ingresar. La sesión termina al cerrar sesión o recargar. Usa solo las cuentas ficticias. La autenticación y autorización mediante la API siguen pendientes.
+
+La [galería de identidad visual](http://127.0.0.1:3000/diseno) permanece en `/diseno`. El proyecto se ejecuta independientemente de la aplicación móvil.
+
+Los componentes están en `src/shared/ui/`. Usa las variables de `src/app/globals.css` para que las nuevas pantallas respeten los temas claro y oscuro. El selector recuerda la preferencia en la cookie `notika-theme`. Al abrir la web por primera vez se usa la apariencia del sistema.
 
 ## Desarrollo local
 
