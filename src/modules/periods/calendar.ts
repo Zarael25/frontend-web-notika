@@ -1,13 +1,11 @@
 import type { Institution } from "../institutions/registry";
 
-export const terms = ["1.er trimestre", "2.º trimestre", "3.er trimestre"] as const;
-export type Calendar = { active: string; years: Record<string, number> };
+export const terms = ["1.er trimestre", "2.do trimestre", "3.er trimestre"] as const;
+export type Calendar = { revision?: number; active: string; years: Record<string, number> };
 
 export function calendarFor(item?: Institution): Calendar {
   if (item?.calendar) return item.calendar;
-  const years: Record<string, number> = { "2026": 1 };
-  if (item?.id === "jose" || item?.id === "elena") years["2025"] = 3;
-  return { active: "2026", years };
+  return { active: "", years: {} };
 }
 
 export function validCalendar(value: Calendar) {

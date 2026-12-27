@@ -1,11 +1,8 @@
-import { delegatedSubject } from "../subjects/catalog";
-import { useState } from "react";
+import { listSchools, type School as SchoolRecord } from "./api";
+import { useState, useEffect } from "react";
 import { Settings2, Eye, ListFilter, Plus, School, Search, SearchX, X } from "lucide-react";
 import type { WebRole } from "@/modules/auth/account";
 import Image from "next/image";
-import { useRegistry } from "./useRegistry";
-import { coursesFor } from "../courses/catalog";
-import { assignedSchoolId, type Institution } from "./registry";
 import { RegisterInstitution } from "./RegisterInstitution";
 import { InstitutionDetails } from "./InstitutionDetails";
 import styles from "./institutions.module.css";
@@ -17,14 +14,23 @@ function normalize(text: string) {
 export function Institutions({ role }: { role: WebRole }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const [selected, setSelected] = useState<Institution | null>(null);
+  const [selected, setSelected] = useState<SchoolRecord | null>(null);
   const admin = role === "admin";
-  const entries = useRegistry();
-  const [form, setForm] = useState<{ initial: Institution | null } | null>(null);
+  const [available, setAvailable] = useState<SchoolRecord[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [version, refresh] = useState(0);
+  useEffect(() => {
+    let live = true;
+    listSchools().then(rows => {
+      if (live) { setAvailable(rows); setLoadError(false); }
+    }).catch(() => {
+      if (live) { setAvailable([]); setLoadError(true); }
+    }).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [version]);
+  const [form, setForm] = useState<{ initial: SchoolRecord | null } | null>(null);
   const [notice, setNotice] = useState("");
-  const available = admin ? entries ?? [] : (entries ?? [])
-    .filter(item => item.id === assignedSchoolId && delegatedSubject(item) && coursesFor(item, "2026").some(row => row.active && row.id === "assigned"))
-    .map(item => ({ ...item, courses: 1, students: 32 }));
   const results = available.filter(item =>
     (status === "all" || item.active === (status === "active")) &&
     normalize(item.name + " " + item.town).includes(normalize(query))
@@ -34,6 +40,8 @@ export function Institutions({ role }: { role: WebRole }) {
     setSelected(null);
     setForm(null);
     setNotice(message);
+    setLoading(true);
+    refresh(n => n + 1);
   }
 
   return (
@@ -43,19 +51,21 @@ export function Institutions({ role }: { role: WebRole }) {
       {admin && form && <RegisterInstitution initial={form.initial} close={() => setForm(null)} saved={name => {
         setQuery("");
         setStatus("all");
-        finish(name + " se guardó en este navegador.");
+        finish(name + " se guardó correctamente.");
       }} />}
       <section className={styles.page}>
         <header>
           <div>
             <h1>Unidades educativas</h1>
-            <p>{admin ? "Todas tus instituciones" : "Solo tus clases asignadas"} · Gestión 2026 · Datos de prueba</p>
+            <p>{admin ? "Todas tus instituciones" : "Solo tus clases asignadas"}</p>
           </div>
-          {admin && <button className={styles.primary} onClick={() => { setNotice(""); setForm({ initial: null }); }}>
+          {admin && <button className={styles.primary} disabled={loading || loadError} onClick={() => { setNotice(""); setForm({ initial: null }); }}>
             <Plus size={19} aria-hidden />Nueva institución
           </button>}
         </header>
-        {entries === null && <p role="alert">No se pudieron leer las instituciones locales.</p>}
+        {loadError && !loading && <p role="alert">No se pudieron cargar las instituciones. <button onClick={() => {
+          setLoading(true); refresh(n => n + 1);
+        }}>Reintentar</button></p>}
         {notice && <div role="status" className={styles.notice}>{notice}<button aria-label="Ocultar confirmación" onClick={() => setNotice("")}><X size={16} /></button></div>}
         <div className={styles.card}>
           <div className={styles.tools}>
@@ -73,7 +83,7 @@ export function Institutions({ role }: { role: WebRole }) {
               </select>
             </label>
           </div>
-          {results.length ? (
+          {loading ? <p className={styles.empty} role="status">Cargando instituciones…</p> : loadError ? null : results.length ? (
             <table aria-label="Instituciones">
               <thead><tr>{["Institución", "Cursos", "Estudiantes", "Estado", "Acciones"].map(title =>
                 <th key={title} scope="col">{title}</th>)}</tr></thead>

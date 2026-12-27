@@ -1,6 +1,10 @@
+import Link from "next/link";
+import { listSchools, type School as SchoolRecord } from "../institutions/api";
+import { loadCalendar } from "../periods/api";
+import type { Calendar } from "../periods/calendar";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { assignedSchoolId, type Institution } from "@/modules/institutions/registry";
+import { extras, type Institution } from "@/modules/institutions/registry";
 import { calendarFor, orderedYears, terms } from "@/modules/periods/calendar";
 import { useRegistry } from "@/modules/institutions/useRegistry";
 import { coursesFor, gradeLabel, type Course } from "../courses/catalog";
@@ -17,7 +21,7 @@ const fields = [
   ["subject", "Materia", BookOpen, []],
 ] as const;
 
-const key = "notika.demo.context";
+const key = "notika.academic.context";
 
 function restore(): Record<string, string> {
   try {
@@ -38,6 +42,7 @@ type Filters = Record<(typeof fields)[number][0], string> & {
   assignedCount: number;
   students: number;
   unavailable: boolean;
+  updateCalendar: (calendar: Calendar) => void;
 };
 const AcademicContext = createContext<Filters | null>(null);
 
@@ -54,20 +59,36 @@ export function AcademicSelector({ configuring, classroom, role, children }: {
   children: ReactNode;
 }) {
   const [values, setValues] = useState(restore);
-  const entries = useRegistry();
-  const active = (entries ?? []).filter(item =>
-    item.active && (role === "admin" || item.id === assignedSchoolId));
-  const legacy = values.school === "Santa Elena" ? "elena" : "jose";
-  const selected = active.find(item => item.id === (values.schoolId ?? legacy)) ?? active[0];
-  const school = selected?.id ?? "";
+  const prototypes = useRegistry();
+  const [entries, setEntries] = useState<SchoolRecord[] | null>(null);
+  const [loaded, setLoaded] = useState<{ id: string; calendar: Calendar } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    listSchools().then(rows => { if (live) setEntries(rows.filter(row => row.active)); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+  const active = entries ?? [];
+  const remote = active.find(item => item.id === values.schoolId) ?? active[0];
+  const school = remote?.id ?? "";
+  useEffect(() => {
+    if (!school) return;
+    let live = true;
+    loadCalendar(school).then(calendar => { if (live) setLoaded({ id: school, calendar }); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [school]);
+  const local = role === "admin" ? prototypes?.find(row => row.id === school) : undefined;
+  const selected = remote && { ...remote, ...extras(local), calendar: loaded?.id === school ? loaded.calendar : undefined };
   const calendar = calendarFor(selected);
-  const current = role === "assistant" ? "2026" : calendar.active;
+  const current = calendar.active;
   const signature = school + ":" + current + ":" + calendar.years[current];
-  const years = (role === "assistant" ? ["2026"] : orderedYears(calendar)).map(year => "Gestión " + year);
-  if (entries && (school !== values.schoolId || signature !== values.signature)) {
-    setValues({ schoolId: school, signature, year: "Gestión " + current, term: terms[calendar.years[current] - 1] });
+  const years = orderedYears(calendar).map(year => "Gestión " + year);
+  if (selected?.calendar && (school !== values.schoolId || signature !== values.signature)) {
+    setValues({ schoolId: school, signature, year: current ? "Gestión " + current : "", term: terms[calendar.years[current] - 1] ?? "" });
   }
-  const year = years.includes(values.year) ? values.year : years[0];
+  const year = years.includes(values.year) ? values.year : years[0] ?? "";
   const period = year.slice(-4);
   const delegated = selected && role === "assistant" ? delegatedSubject(selected) : undefined;
   const rows = selected ? coursesFor(selected, period).filter(row =>
@@ -82,15 +103,17 @@ export function AcademicSelector({ configuring, classroom, role, children }: {
   const group = groups.includes(values.group) ? values.group : groups[0];
   const course = activeRows.find(row => gradeLabel(row) === grade && "Paralelo " + row.group + " · " + row.shift === group);
   const names = course ? catalog.filter(subject => subject.groups[period]?.includes(course.id)).map(subject => subject.name) : [];
-  const filters = {
+  const filters: Filters = {
+    year, term: "", grade: "", group: "", subject: "",
+    updateCalendar: (next: Calendar) => setLoaded({ id: school, calendar: next }),
     school, institution: selected, schoolName: selected?.name ?? "", unavailable: entries === null,
     rows, course, catalog, assignedCount, students: selected?.students ?? 0, courses: activeRows.length,
-  } as Filters;
+  };
   const controls = fields.map(([id, label, Icon, options]) => {
     const choices: readonly string[] = id === "year" ? years :
       id === "grade" ? grades : id === "group" ? groups :
       id === "subject" ? (names.length ? names : ["Sin materias asignadas"]) : options;
-    filters[id] = choices.find(v => v === values[id]) ?? choices[0];
+    filters[id] = choices.find(v => v === values[id]) ?? choices[0] ?? "";
     return { id, label, Icon, choices };
   });
 
@@ -105,6 +128,11 @@ export function AcademicSelector({ configuring, classroom, role, children }: {
     setValues(next);
   }
 
+  if (failed) return <section className={styles.placeholder} role="alert">
+    <p>No se pudo consultar el calendario académico.</p>
+    <button onClick={() => window.location.reload()}>Reintentar</button>
+  </section>;
+  if (!entries || (school && loaded?.id !== school)) return <p role="status">Consultando gestiones…</p>;
   return (
     <AcademicContext.Provider value={filters}>
       <section className={styles.filters} aria-label="Contexto académico de consulta">
@@ -121,7 +149,7 @@ export function AcademicSelector({ configuring, classroom, role, children }: {
             ))}
           </select>
         </label>
-        {selected && !configuring && controls.slice(0, classroom && activeRows.length ? 5 : 2).map(({ id, label, Icon, choices }) => (
+        {selected && current && !configuring && controls.slice(0, classroom && activeRows.length ? 5 : 2).map(({ id, label, Icon, choices }) => (
           <label key={id}>
             <Icon size={18} aria-hidden />
             <select aria-label={label} value={filters[id]}
@@ -131,7 +159,13 @@ export function AcademicSelector({ configuring, classroom, role, children }: {
           </label>
         ))}
       </section>
-      {children}
+      {configuring || current ? children : (
+        <section className={styles.placeholder}>
+          <h1>{school ? "Sin gestiones registradas" : "Sin instituciones activas"}</h1>
+          {role === "admin" && (school ? <Link href="/gestiones">Crear la primera gestión</Link> :
+            <Link href="/instituciones">Gestionar instituciones</Link>)}
+        </section>
+      )}
     </AcademicContext.Provider>
   );
 }

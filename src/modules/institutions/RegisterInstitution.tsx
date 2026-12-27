@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ImagePlus, X } from "lucide-react";
 import Image from "next/image";
-import { saveRegistry, type Institution } from "./registry";
+import { saveSchool, type School as Institution } from "./api";
 import styles from "./register.module.css";
 
 const departments = ["Beni", "Chuquisaca", "Cochabamba", "La Paz", "Oruro", "Pando", "Potosí", "Santa Cruz", "Tarija"];
@@ -20,7 +20,14 @@ async function thumbnail(file: File) {
     const width = bitmap.width * scale;
     const height = bitmap.height * scale;
     context.drawImage(bitmap, (160 - width) / 2, (160 - height) / 2, width, height);
-    return canvas.toDataURL("image/png");
+    const png = canvas.toDataURL("image/png");
+    if (png.length <= 90000) return png;
+    const smaller = document.createElement("canvas");
+    smaller.width = smaller.height = 120;
+    const scaled = smaller.getContext("2d");
+    if (!scaled) throw new Error();
+    scaled.drawImage(canvas, 0, 0, 120, 120);
+    return smaller.toDataURL("image/png");
   } finally {
     bitmap.close();
   }
@@ -50,7 +57,7 @@ export function RegisterInstitution({ initial, close, saved }: Props) {
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
@@ -62,29 +69,27 @@ export function RegisterInstitution({ initial, close, saved }: Props) {
       return;
     }
     try {
-      const item = {
-        ...initial,
-        id: initial?.id ?? crypto.randomUUID(), name, sie: field("sie"), town: field("town"),
-        department: field("department"), address: field("address"), logo,
-        active: field("status") === "active", color: initial?.color ?? "cyan",
-        students: initial?.students ?? 0, courses: initial?.courses ?? 0,
-      };
-      saveRegistry(initial ? { kind: "update", previous: initial, item } : { kind: "create", item });
+      setBusy(true);
+      await saveSchool({
+        name, sie: field("sie"), town: field("town"), department: field("department"),
+        address: field("address"), logo, active: field("status") === "active",
+      }, initial);
       dialog.current?.close();
-      saved(item.name);
+      saved(name);
     } catch (cause) {
+      setBusy(false);
       setError(cause instanceof Error ? cause.message : "No se pudo guardar la institución.");
     }
   }
 
   return (
-    <dialog className={styles.dialog} ref={dialog} onClose={close} aria-labelledby="new-school">
+    <dialog className={styles.dialog} ref={dialog} onCancel={e => { if (busy) e.preventDefault(); }} onClose={close} aria-labelledby="new-school">
       <form onSubmit={submit}>
         <div className={styles.heading}>
           <h2 id="new-school">{initial ? "Editar institución" : "Nueva institución"}</h2>
-          <button type="button" aria-label="Cerrar" onClick={() => dialog.current?.close()}><X size={21} /></button>
+          <button type="button" disabled={busy} aria-label="Cerrar" onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
-        <p>Se guardará solo en este navegador.</p>
+        <p>{initial ? "Los cambios se aplicarán a esta institución." : "Podrás configurar la gestión académica después de guardar."}</p>
         <div className={styles.logo}>
           <div>{logo ? <Image unoptimized src={logo} alt="Vista previa del logotipo" width={54} height={54} /> : <ImagePlus size={25} />}</div>
           <div>
@@ -111,7 +116,7 @@ export function RegisterInstitution({ initial, close, saved }: Props) {
         </div>
         {error && <p role="alert">{error}</p>}
         <footer>
-          <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
+          <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>Cancelar</button>
           <button disabled={busy} type="submit">{initial ? "Guardar cambios" : "Guardar institución"}</button>
         </footer>
       </form>

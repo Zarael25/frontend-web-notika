@@ -39,6 +39,6 @@ export async function signOut() {
     window.alert("No se pudo confirmar el cierre de sesión. Vuelve a intentarlo.");
     return;
   }
-  try { sessionStorage.removeItem("notika.demo.context"); } catch { /* Storage blocked */ }
+  try { sessionStorage.removeItem("notika.academic.context"); } catch { /* Storage blocked */ }
   window.location.replace("/");
 }
