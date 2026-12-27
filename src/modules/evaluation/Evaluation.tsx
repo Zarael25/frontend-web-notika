@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, FlaskConical } from "lucide-react";
-import { coursesFor, hasSampleSubjects, type Course } from "../courses/catalog";
+import { coursesFor, type Course } from "../courses/catalog";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
 import { orderedYears, calendarFor, terms } from "../periods/calendar";
 import { profiles, roster } from "../students/directory";
@@ -63,11 +63,10 @@ export function useClassBook() {
   const selected = catalog.find(entry => entry.name === subject && course && entry.groups[period]?.includes(course.id));
   function context(row: Course, value: string) {
     const key = JSON.stringify([institution!.id, value, row.id, selected!.id, index]);
-    const enrolled = roster(institution!, value, index, [row]);
+    const enrolled = roster();
     const students = people.filter(student => enrolled.has(student.id));
-    const seed = selected!.id.startsWith("sample-") && hasSampleSubjects(institution!.id, value, row.id);
     return { key, label: row.grade + ".º " + row.group + " · " + row.level + " · " + row.shift,
-      book: state.books[key] ?? demoBook(value, index, students, seed), students };
+      book: state.books[key] ?? demoBook(value, index, students, false), students };
   }
   const current = institution && course && selected ? context(course, period) : undefined;
   return { current, context, selected, institution, period, term, subject, rows, state };

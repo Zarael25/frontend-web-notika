@@ -6,6 +6,7 @@ import { Dashboard, dashboardDestination } from "@/modules/dashboard/Dashboard";
 import { useSession } from "@/modules/auth/session";
 import { Institutions } from "@/modules/institutions/Institutions";
 import { Periods } from "@/modules/periods/Periods";
+import { Teachers } from "../teachers/Teachers";
 import { Courses } from "@/modules/courses/Courses";
 import { Subjects } from "@/modules/subjects/Subjects";
 import { Students } from "@/modules/students/Students";
@@ -32,6 +33,7 @@ export function PanelContent({ slug, action, metric }: { slug: string; action?: 
   if (slug === "instituciones") return <Institutions role={account.role} />;
   if (slug === "gestiones") return <Periods role={account.role} />;
   if (slug === "cursos") return <Courses role={account.role} />;
+  if (slug === "profesores") return <Teachers />;
   if (slug === "materias") return <Subjects role={account.role} />;
   if (slug === "matriculas") return <Enrollments role={account.role} />;
   if (slug === "estudiantes") return <Students role={account.role} register={action === "registrar"} enrolled={metric === "students"} />;

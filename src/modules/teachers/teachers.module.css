@@ -1,0 +1,15 @@
+.directory .name { display: flex; align-items: center; gap: 12px; }
+.name span {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 50%; background: var(--cyan); color: var(--ink); font-weight: 750;
+}
+.name strong { display: block; }
+.name em { display: block; margin-top: 4px; font-style: normal; color: var(--muted); font-weight: 500; }
+.field { display: grid; gap: 8px; margin-top: 22px; font-weight: 600; }
+.directory button:disabled { opacity: .6; cursor: wait; }
+.directory .notice { margin-top: 16px; padding: 12px; background: var(--subtle); color: var(--text); border-radius: 12px; }
+.directory .notice input { height: auto; vertical-align: middle; margin-right: 8px; }
+@media(max-width: 830px) {
+  .directory td:last-child { grid-column: 1/-1; justify-self: end; }
+  .directory select { grid-column: 1/-1; }
+}

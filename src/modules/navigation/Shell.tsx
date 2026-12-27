@@ -96,7 +96,8 @@ export function Shell({ theme, children }: { theme: string; children: ReactNode 
             {["instituciones","usuarios","perfil","configuracion","luzmin"].includes(current.slug) ? children :
               !admin && account.access?.assigned === false && current.slug === "dashboard" ?
               <section className={styles.placeholder}><h1>Sin clase habilitada</h1><p>El docente ha pausado el acceso a la clase de prueba.</p></section> : (
-              <AcademicSelector configuring={current.slug === "gestiones"} classroom={"classroom" in current && current.classroom} role={account.role}>
+              <AcademicSelector catalogPage={current.slug === "materias"} enrollments={current.slug === "matriculas"}
+                institutionOnly={current.slug === "profesores"} configuring={current.slug === "gestiones"} classroom={"classroom" in current && current.classroom} role={account.role}>
                 {children}
               </AcademicSelector>
             )}

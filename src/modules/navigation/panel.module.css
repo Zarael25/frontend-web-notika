@@ -124,6 +124,7 @@
 .popover button { color: var(--danger); }
 .main { margin: 0 auto; padding: 28px var(--space) 48px; max-width: 1420px; }
 .filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 26px; }
+.filters[data-annual="true"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .filters label { position: relative; }
 .filters img { position: absolute; top: 13px; left: 13px; pointer-events: none; }
 .filters svg { position: absolute; top: 15px; left: 16px; color: var(--muted); pointer-events: none; }
@@ -176,6 +177,7 @@
   .main { padding-top: 18px; }
   .filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-bottom: 18px; }
   .filters label:first-child, .filters label:nth-child(4) { grid-column: 1/-1; }
+  .filters[data-annual="true"] { grid-template-columns: minmax(0, 1fr); }
   .filters select { padding-left: 34px; font-size: .8rem; }
   .filters svg { left: 10px; }
 }

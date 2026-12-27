@@ -8,7 +8,7 @@ export function getSummary(role: WebRole, filters: { school: string; rows: Cours
   current?: Pick<Workspace,"book" | "students">) {
   const index = terms.findIndex(label => label === filters.term);
   if (!filters.school || index < 0 || (role === "assistant" && !filters.courses)) return null;
-  const students = filters.rows.reduce((sum, row) => sum + row.enrollment[index], 0);
+  const students = filters.rows.reduce((sum, row) => sum + row.enrollmentCount, 0);
   const tasks = current ? enabled(current.book).flatMap(c => columns(current.book,c)) : [];
   const pending = current?.students.reduce((n,p) => n + tasks.filter(t => !t.scores[p.id]).length,0) ?? 0;
   const notices = current ? noticeRecipients(current.book,current.students).length : 0;

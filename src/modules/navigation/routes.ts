@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, School, CalendarDays, GraduationCap, BookOpen, Users,
+  LayoutDashboard, Presentation, School, CalendarDays, GraduationCap, BookOpen, Users,
   ContactRound, SlidersHorizontal, ClipboardList, TableProperties, Send, Sparkles,
   FileUp, GitCompareArrows, Files, Bell, Megaphone, ChartColumn, Download,
   History, UserCog, Settings, UserRound, type LucideIcon,
@@ -20,6 +20,7 @@ export const routes = [
   { slug: "instituciones", title: "Instituciones", group: "Académico", icon: School },
   { slug: "gestiones", title: "Gestión y trimestres", group: "Académico", icon: CalendarDays },
   { slug: "cursos", title: "Cursos", group: "Académico", icon: GraduationCap },
+  { slug: "profesores", title: "Profesores", group: "Académico", icon: Presentation },
   { slug: "materias", title: "Materias", group: "Académico", icon: BookOpen },
   { slug: "estudiantes", title: "Estudiantes", group: "Académico", icon: Users },
   { slug: "matriculas", title: "Matrículas", group: "Académico", icon: ContactRound },

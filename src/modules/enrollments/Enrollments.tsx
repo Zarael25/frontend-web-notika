@@ -5,7 +5,6 @@ import type { WebRole } from "../auth/account";
 import type { Course } from "../courses/catalog";
 import type { Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
-import { terms } from "../periods/calendar";
 import { profiles, roster } from "../students/directory";
 import { normalizeName } from "../subjects/catalog";
 import styles from "./enrollments.module.css";
@@ -24,11 +23,11 @@ export function Enrollments({ role }: { role: WebRole }) {
 }
 
 function Directory({ item, admin }: { item: Institution; admin: boolean }) {
-  const { rows, year, term, catalog } = useAcademicFilters();
+  const { rows, year, catalog } = useAcademicFilters();
   const period = year.slice(-4);
   const active = rows.filter(row => row.active);
   const people = profiles(item);
-  const existing = roster(item, period, terms.findIndex(value => value === term), rows);
+  const existing = roster();
   const [drafts, setDrafts] = useState<Preview[]>([]);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
@@ -46,7 +45,7 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
   const student = people.find(person => person.id === studentId && person.active);
   const course = active.find(row => row.id === courseId);
   const candidates = people.filter(person => person.active && normalizeName(person.name).includes(normalizeName(search)));
-  const duplicate = !!student && (terms.some((_, index) => roster(item, period, index, rows).has(student.id)) ||
+  const duplicate = !!student && (existing.has(student.id) ||
     drafts.some(draft => draft.student === student.id));
   const lines = [
     ...drafts.flatMap(draft => {
@@ -75,7 +74,7 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
   return (
     <section className={styles.page}>
       <div className={styles.header}>
-        <div><h1>Matrículas</h1><p>{item.name} · {year} · {term}</p></div>
+        <div><h1>Matrículas</h1><p>{item.name} · {year}</p></div>
         {admin && <button className={styles.primary} onClick={open}><Plus size={19} />Nueva matrícula</button>}
       </div>
       <p className={styles.note}>{admin ? "Simulación local. Las matrículas nuevas se descartan al salir de esta pantalla o cambiar de gestión o institución." : "Solo se muestra tu clase asignada. Datos de prueba."}</p>
@@ -85,7 +84,7 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
             value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} /></label>
           <select aria-label="Filtrar por curso" value={group} onChange={e => { setGroup(e.target.value); setPage(0); }}>
             <option value="">Todos los cursos</option>
-            {rows.map(row => <option key={row.id} value={row.id}>{groupLabel(row)}</option>)}
+            {active.map(row => <option key={row.id} value={row.id}>{groupLabel(row)}</option>)}
           </select>
           <select aria-label="Filtrar por materia" value={subject} onChange={e => { setSubject(e.target.value); setPage(0); }}>
             <option value="">Todas las materias</option>
@@ -107,7 +106,7 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
                 <b><Check size={15} />Matriculado</b>}
             </li>)}
         </ul> : <div className={styles.empty}>
-          <Users size={31} /><h2>{lines.length ? "Sin coincidencias" : "Sin matrículas en este periodo"}</h2>
+          <Users size={31} /><h2>{lines.length ? "Sin coincidencias" : "Sin matrículas en esta gestión"}</h2>
           {!!lines.length && <button onClick={reset}>Limpiar filtros</button>}
         </div>}
         <footer><small role="status">{results.length ? start + 1 : 0}–{Math.min(start + pageSize, results.length)} de {results.length} matrículas</small>

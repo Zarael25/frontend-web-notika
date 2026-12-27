@@ -38,9 +38,20 @@
 .field, .page legend { font-size: .87rem; font-weight: 700; }
 .page fieldset { border: none; padding: 0; margin: 22px 0 8px; min-width: 0; max-height: 34dvh; overflow-y: auto; }
 .page legend { padding: 0 0 8px; }
-.page fieldset label { padding: 11px 12px; border: 1px solid var(--line); margin: 5px 0; border-radius: 11px; cursor: pointer; font-size: .85rem; }
-.page fieldset label:has(:checked) { background: light-dark(#f4f1ff,#211c3b); border-color: var(--violet); }
-.page input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: var(--focus); }
+.page fieldset { max-height: none; overflow: visible; }
+.actions, .custom { display: flex; align-items: center; gap: 8px; }
+.actions button { padding: 10px; background: var(--canvas); border-radius: 12px; }
+.preview { background: var(--canvas); border-radius: 14px; padding: 14px; margin: 20px 0 12px; }
+.name span { box-shadow: inset 0 0 0 1px #8884; }
+.palette { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 9px; padding: 5px; }
+.palette button { width: 100%; max-width: 42px; aspect-ratio: 1; padding: 0; justify-content: center; border-radius: 50%; }
+.palette button[aria-pressed=true] { outline: 2px solid var(--text); outline-offset: 3px; }
+.custom { margin-top: 14px; justify-content: space-between; flex-wrap: wrap; font-size: .85rem; font-weight: 600; }
+.page .custom input[type=color] { width: 54px; padding: 3px; cursor: pointer; }
+.page .custom input:not([type=color]) { width: 112px; font-family: monospace; }
+.tools { flex-wrap: wrap; }
+.tools label { flex: 1 1 180px; }
+.tools select { max-width: 100%; }
 .page footer { margin-top: 20px; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 16px; }
 .page [role=alert] { color: var(--danger); }
 @media (max-width: 900px) {
@@ -56,5 +67,6 @@
   .page footer button { padding-inline: 10px; }
   .name span { width: 34px; height: 36px; }
   .list li { gap: 10px; }
+  .palette { grid-template-columns: repeat(4,1fr); justify-items:center; }
   .list button { font-size: .8rem; gap: 5px; }
 }

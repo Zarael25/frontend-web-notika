@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { GraduationCap, Moon, Pencil, Plus, Power, Search, Sun, Sunset, X } from "lucide-react";
 import type { WebRole } from "../auth/account";
-import { saveRegistry, type Institution } from "../institutions/registry";
+import type { Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
-import { terms } from "../periods/calendar";
-import { gradeLabel, levels, shifts, withCourse, type Course } from "./catalog";
+import { saveCourse } from "./api";
+import { gradeLabel, levels, shifts, type Course } from "./catalog";
 import styles from "./courses.module.css";
 
 type Editor = { previous: Institution; course?: Course; toggle?: boolean };
@@ -21,13 +21,12 @@ export function Courses({ role }: { role: WebRole }) {
 }
 
 function Directory({ item, admin }: { item: Institution; admin: boolean }) {
-  const { rows, year, term } = useAcademicFilters();
+  const { rows, year, courseSaved } = useAcademicFilters();
   const [query, setQuery] = useState("");
   const [shift, setShift] = useState("");
   const [status, setStatus] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
   const [notice, setNotice] = useState("");
-  const index = terms.findIndex(label => label === term);
   const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
   const visible = rows.filter(row => {
     const match = [gradeLabel(row), row.grade + " " + row.group, "Paralelo " + row.group, row.level + " " + row.grade + row.group]
@@ -46,7 +45,7 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
       <div className={styles.header}>
         <div>
           <h1>Cursos, paralelos y turnos</h1>
-          <p>{item.name} · {year} · {admin ? "Datos de prueba" : "Solo tu grupo asignado"}</p>
+          <p>{item.name} · {year}{!admin && " · Cursos asignados"}</p>
         </div>
         {admin && <button className={styles.primary} onClick={() => setEditor({ previous: item })}>
           <Plus size={19} />Nuevo curso
@@ -74,7 +73,7 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
               <th scope="row"><div className={styles.grade}><span>{row.grade}.º</span>{row.level}</div></th>
               <td><small>Paralelo </small>{row.group}</td>
               <td><span className={styles.shift}><Icon size={17} aria-hidden />{row.shift}</span></td>
-              <td>{row.enrollment[index]}<small> estudiantes</small></td>
+              <td>{row.enrollmentCount}<small>{row.enrollmentCount === 1 ? " estudiante" : " estudiantes"}</small></td>
               <td><b data-active={row.active}>{row.active ? "Activo" : "Inactivo"}</b></td>
               {admin && <td><div className={styles.actions}>
                 <button title="Editar" aria-label={"Editar " + label} onClick={() => setEditor({ previous: item, course: row })}><Pencil size={17} /></button>
@@ -86,16 +85,16 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
           <GraduationCap size={34} /><h2>{rows.length ? "Sin coincidencias" : admin ? "Aún no hay cursos en esta gestión" : "Sin cursos activos asignados"}</h2>
           {!!rows.length && <button onClick={reset}>Limpiar filtros</button>}
         </div>}
-        <p className={styles.caption}>{visible.length} de {rows.length} grupos · Matrículas del {term}</p>
+        <p className={styles.caption}>{visible.length} de {rows.length} grupos · Matrículas activas de la gestión</p>
       </div>
       {admin && editor && <CourseDialog editor={editor} year={year.slice(-4)} close={() => setEditor(null)}
-        saved={message => { reset(); setNotice(message); setEditor(null); }} />}
+        saved={(row, message) => { courseSaved(row); reset(); setNotice(message); setEditor(null); }} />}
     </section>
   );
 }
 
 function CourseDialog({ editor, year, close, saved }: {
-  editor: Editor; year: string; close: () => void; saved: (message: string) => void;
+  editor: Editor; year: string; close: () => void; saved: (row: Course, message: string) => void;
 }) {
   const { previous, course, toggle } = editor;
   const [level, setLevel] = useState<Course["level"]>(course?.level ?? "Secundaria");
@@ -104,31 +103,35 @@ function CourseDialog({ editor, year, close, saved }: {
   const action = toggle ? (course?.active ? "Desactivar" : "Reactivar") : course ? "Editar" : "Nuevo";
   useEffect(() => { dialog.current?.showModal(); }, []);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [saving, setSaving] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     const data = new FormData(event.currentTarget);
-    const row: Course = toggle && course ? { ...course, active: !course.active } : {
-      id: course?.id ?? crypto.randomUUID(), grade: Number(data.get("grade")), level,
-      group: String(data.get("group")).trim().toUpperCase(), shift: data.get("shift") as Course["shift"],
-      active: course?.active ?? true, enrollment: course?.enrollment ?? [0, 0, 0],
+    const fields = toggle && course ? { active: !course.active } : {
+      grade: Number(data.get("grade")), level, group: String(data.get("group")).trim().toUpperCase(),
+      shift: data.get("shift") as Course["shift"],
     };
-    if (!/^[A-ZÑ0-9]{1,4}$/.test(row.group)) return setError("Usa entre 1 y 4 letras o números para el paralelo.");
+    if (fields.group !== undefined && (!fields.group || fields.group.length > 4))
+      return setError("Usa entre 1 y 4 caracteres para el paralelo.");
+    setSaving(true);
+    setError("");
     try {
-      saveRegistry({ kind: "update", previous, item: withCourse(previous, year, row) });
-      dialog.current?.close();
-      saved(gradeLabel(row) + " " + row.group + " · " + row.shift + " · " +
+      const row = await saveCourse(previous.id, year, fields, course?.id);
+      saved(row, gradeLabel(row) + " " + row.group + " · " + row.shift + " · " +
         (toggle ? row.active ? "Curso reactivado" : "Curso desactivado" : "Cambios guardados"));
     } catch (cause) {
+      setSaving(false);
       setError(cause instanceof Error ? cause.message : "No se pudo guardar.");
     }
   }
 
   return (
-    <dialog ref={dialog} onClose={close} aria-labelledby="course-title">
+    <dialog onCancel={event => { if (saving) event.preventDefault(); }} ref={dialog} onClose={close} aria-labelledby="course-title">
       <form onSubmit={submit} onChange={() => setError("")}>
         <div className={styles.header}>
           <h2 id="course-title">{action} curso</h2>
-          <button type="button" aria-label="Cerrar" onClick={() => dialog.current?.close()}><X size={20} /></button>
+          <button disabled={saving} type="button" aria-label="Cerrar" onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
         <p>{previous.name} · Gestión {year}</p>
         {toggle && course ? <>
@@ -136,21 +139,21 @@ function CourseDialog({ editor, year, close, saved }: {
           <p>{course.active ? "Dejará de aparecer en los selectores de clase. Se conservarán las matrículas y el historial." :
             "Volverá a estar disponible en los selectores de clase."}</p>
         </> : <div className={styles.fields}>
-          <label>Nivel<select value={level} onChange={e => setLevel(e.target.value as Course["level"])}>
+          <label>Nivel<select disabled={saving} value={level} onChange={e => setLevel(e.target.value as Course["level"])}>
             {levels.map(value => <option key={value}>{value}</option>)}
           </select></label>
-          <label>Grado<select name="grade" defaultValue={course?.grade ?? 1}>
+          <label>Grado<select disabled={saving} name="grade" defaultValue={course?.grade ?? 1}>
             {Array.from({ length: level === "Inicial" ? 2 : 6 }, (_, i) => <option key={i} value={i + 1}>{i + 1}.º</option>)}
           </select></label>
-          <label>Paralelo<input name="group" required maxLength={4} placeholder="Ej. A" defaultValue={course?.group} /></label>
-          <label>Turno<select name="shift" defaultValue={course?.shift}>
+          <label>Paralelo<input disabled={saving} name="group" required maxLength={4} placeholder="Ej. A" defaultValue={course?.group} /></label>
+          <label>Turno<select disabled={saving} name="shift" defaultValue={course?.shift}>
             {shifts.map(value => <option key={value}>{value}</option>)}
           </select></label>
         </div>}
         {error && <p role="alert">{error}</p>}
         <footer>
-          <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
-          <button className={styles.primary}>{toggle ? action : "Guardar curso"}</button>
+          <button disabled={saving} type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
+          <button disabled={saving} className={styles.primary}>{saving ? "Guardando…" : toggle ? action : "Guardar curso"}</button>
         </footer>
       </form>
     </dialog>

@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck, Sparkles, Smartphone, LockKeyhole, FlaskConical } from "lucide-react";
-import { useRegistry } from "../institutions/useRegistry";
-import { assignedSchoolId } from "../institutions/registry";
-import { coursesFor, gradeLabel } from "../courses/catalog";
-import { delegatedSubject } from "../subjects/catalog";
+import { listSchools } from "../institutions/api";
+import { listSubjects } from "../subjects/api";
+import { useSession } from "./session";
 import { Dialog } from "../evaluation/Settings";
 import { defaults, grants, readAccess, saveAccess, type Access } from "./access";
 
@@ -18,11 +17,23 @@ const reserved = [
 ];
 
 export function useAssignedClass() {
-  const school = useRegistry()?.find(school => school.id === assignedSchoolId && school.active);
-  const course = school && coursesFor(school,"2026").find(row => row.id === "assigned" && row.active);
-  const subject = school && delegatedSubject(school);
-  return school && course && subject ?
-    [school.name,"2026",gradeLabel(course),course.group,course.shift,subject.name].join(" · ") : "";
+  const role = useSession()?.role;
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    if (role !== "assistant") return;
+    let live = true;
+    async function load() {
+      const schools = await listSchools();
+      const labels = await Promise.all(schools.filter(row => row.active).map(async school => {
+        const subjects = await listSubjects(school.id);
+        return subjects.map(subject => school.name + " · " + subject.name);
+      }));
+      if (live) setLabel(labels.flat().join(", "));
+    }
+    load().catch(() => { if (live) setLabel(""); });
+    return () => { live = false; };
+  }, [role]);
+  return role === "assistant" ? label : "";
 }
 
 export function Users() {

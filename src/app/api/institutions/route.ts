@@ -1,3 +1,4 @@
+import { institutionPath } from "@/modules/institutions/path";
 import { cookies } from "next/headers";
 import { panelCookie, validToken } from "@/modules/auth/server";
 
@@ -8,15 +9,11 @@ async function forward(request: Request) {
       request.headers.get("x-notika-client") !== "web")) return new Response(null, { status: 403 });
   const token = (await cookies()).get(panelCookie)?.value;
   if (!token || !validToken.test(token)) return new Response(null, { status: 401 });
-  const id = new URL(request.url).searchParams.get("id");
-  if ((method === "PUT" && !id) || (id !== null && !/^[a-f0-9]{24}$/.test(id)))
-    return new Response(null, { status: 400 });
-  const resource = new URL(request.url).searchParams.get("resource");
-  if (resource !== null && (!id || (method === "PUT" ? resource !== "current-period" : resource !== "years")))
-    return new Response(null, { status: 400 });
+  const path = institutionPath(method, new URL(request.url).searchParams);
+  if (!path) return new Response(null, { status: 400 });
   const api = process.env.NOTIKA_API_URL || "http://127.0.0.1:4000/api/v1";
   try {
-    const response = await fetch(api + "/institutions" + (id ? "/" + id : "") + (resource ? "/" + resource : ""), {
+    const response = await fetch(api + path, {
       method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
       headers: { Cookie: "notika_web=" + token, "X-Notika-Client": "web", "Content-Type": "application/json" },
       body: method === "GET" ? undefined : await request.text(),
@@ -28,4 +25,4 @@ async function forward(request: Request) {
   }
 }
 
-export { forward as GET, forward as POST, forward as PUT };
+export { forward as GET, forward as POST, forward as PUT, forward as PATCH };

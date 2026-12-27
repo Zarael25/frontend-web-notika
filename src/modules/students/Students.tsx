@@ -5,7 +5,6 @@ import type { WebRole } from "../auth/account";
 import type { Course } from "../courses/catalog";
 import { readRegistry, saveRegistry, type Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
-import { terms } from "../periods/calendar";
 import { demoCode, identityKey, profiles, roster, withProfile, type Student } from "./directory";
 import styles from "./students.module.css";
 
@@ -17,16 +16,16 @@ const group = (row: Course) => row.grade + ".º " + row.group + " · " + row.lev
 const normalize = (text: string) => text.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 export function Students(props: Props) {
-  const { institution, year, term } = useAcademicFilters();
+  const { institution, year } = useAcademicFilters();
   if (!institution) return <div className={styles.empty}>
     <h1>Estudiantes</h1><p>Sin institución activa.</p>
     {props.role === "admin" && <Link href="/instituciones">Gestionar instituciones</Link>}
   </div>;
-  return <Directory {...props} item={institution} key={institution.id + year + term + props.role} />;
+  return <Directory {...props} item={institution} key={institution.id + year + props.role} />;
 }
 
 function Directory({ item, role, register, enrolled }: Props & { item: Institution }) {
-  const { rows, year, term } = useAcademicFilters();
+  const { rows, year } = useAcademicFilters();
   const admin = role === "admin";
   const [editor, setEditor] = useState<Editor | null>(() => register && admin ? { previous: item, editing: true } : null);
   const [query, setQuery] = useState("");
@@ -34,7 +33,7 @@ function Directory({ item, role, register, enrolled }: Props & { item: Instituti
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
   const [notice, setNotice] = useState("");
-  const enrolledRows = roster(item, year.slice(-4), terms.indexOf(term as typeof terms[number]), rows);
+  const enrolledRows = roster();
   const people = profiles(item).filter(person => admin || enrolledRows.has(person.id));
   const results = people.filter(person => {
     const course = enrolledRows.get(person.id);
@@ -57,7 +56,7 @@ function Directory({ item, role, register, enrolled }: Props & { item: Instituti
   return (
     <section className={styles.page}>
       <div className={styles.header}>
-        <div><h1>Estudiantes</h1><p>{item.name} · {year} · {term}</p></div>
+        <div><h1>Estudiantes</h1><p>{item.name} · {year}</p></div>
         {admin && <button className={styles.primary} onClick={() => open()}><UserPlus size={18} />Registrar estudiante</button>}
       </div>
       {notice && <p role="status">{notice}</p>}
@@ -69,15 +68,15 @@ function Directory({ item, role, register, enrolled }: Props & { item: Instituti
           <select aria-label="Matrícula o curso" value={scope} onChange={e => { setScope(e.target.value); setPage(0); }}>
             {admin && <option value="all">Toda la institución</option>}
             <option value="enrolled">Matriculados</option>
-            {admin && <option value="unassigned">Sin matrícula en el periodo</option>}
-            {rows.map(row => <option key={row.id} value={row.id}>{group(row)}</option>)}
+            {admin && <option value="unassigned">Sin matrícula en la gestión</option>}
+            {rows.filter(row => row.active).map(row => <option key={row.id} value={row.id}>{group(row)}</option>)}
           </select>
           <select aria-label="Estado de ficha" value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
             <option value="">Todos los estados</option><option value="active">Activos</option><option value="inactive">Inactivos</option>
           </select>
         </div>
         {results.length ? <table aria-label="Estudiantes">
-          <thead><tr><th>Estudiante</th><th>Carnet</th><th>Curso en el periodo</th><th>Ficha</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Estudiante</th><th>Carnet</th><th>Curso en la gestión</th><th>Ficha</th><th>Acciones</th></tr></thead>
           <tbody>{results.slice(start, start + pageSize).map(person => {
             const course = enrolledRows.get(person.id);
             return <tr key={person.id}>
@@ -101,7 +100,7 @@ function Directory({ item, role, register, enrolled }: Props & { item: Instituti
           <button aria-label="Página siguiente" disabled={start + pageSize >= results.length} onClick={() => setPage(current + 1)}><ChevronRight size={18} /></button>
         </footer>
       </div>
-      <p>Datos de prueba · La matrícula corresponde a la gestión y al trimestre seleccionados.</p>
+      <p>Datos de prueba · La matrícula corresponde a la gestión seleccionada.</p>
       {editor && <Profile editor={editor} admin={admin} close={() => setEditor(null)}
         edit={() => setEditor({ ...editor, editing: true })} saved={changed => {
           reset(); setEditor(null);
@@ -195,7 +194,7 @@ function Profile({ editor, admin, close, edit, saved }: {
         <dt>Carnet de identidad</dt><dd>{mask(student.identityNumber)}</dd>
         <dt>Correo institucional</dt><dd>{student.email || "Sin correo"}</dd>
         <dt>Ficha</dt><dd>{student.active ? "Activa" : "Inactiva"}</dd>
-        <dt>Curso en el periodo</dt><dd>{course ? group(course) : "Sin matrícula"}</dd>
+        <dt>Curso en la gestión</dt><dd>{course ? group(course) : "Sin matrícula"}</dd>
       </dl>
       {admin && <footer><button onClick={() => { setChanging(true); edit(); }}>Cambiar contraseña</button>
         <button className={styles.primary} onClick={edit}><Pencil size={16} />Editar estudiante</button></footer>}
