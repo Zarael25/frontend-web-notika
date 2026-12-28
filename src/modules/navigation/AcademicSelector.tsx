@@ -58,16 +58,14 @@ export function useAcademicFilters() {
   return filters;
 }
 
-export function AcademicSelector({ configuring: calendarPage, institutionOnly, catalogPage, enrollments, classroom, role, children }: {
+export function AcademicSelector({ configuring, catalogPage, enrollments, classroom, role, children }: {
   catalogPage: boolean;
   enrollments: boolean;
-  institutionOnly: boolean;
   configuring: boolean;
   classroom: boolean;
   role: WebAccount["role"];
   children: ReactNode;
 }) {
-  const configuring = calendarPage || institutionOnly;
   const [values, setValues] = useState(restore);
   const prototypes = useRegistry();
   const [entries, setEntries] = useState<SchoolRecord[] | null>(null);
@@ -83,12 +81,12 @@ export function AcademicSelector({ configuring: calendarPage, institutionOnly, c
   const remote = active.find(item => item.id === values.schoolId) ?? active[0];
   const school = remote?.id ?? "";
   useEffect(() => {
-    if (!school || institutionOnly) return;
+    if (!school) return;
     let live = true;
     loadCalendar(school).then(calendar => { if (live) setLoaded({ id: school, calendar }); })
       .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [school, institutionOnly]);
+  }, [school]);
   const local = role === "admin" ? prototypes?.find(row => row.id === school) : undefined;
   const base = remote && { ...remote, ...extras(local), calendar: loaded?.id === school ? loaded.calendar : undefined };
   const calendar = calendarFor(base);
@@ -183,7 +181,7 @@ export function AcademicSelector({ configuring: calendarPage, institutionOnly, c
     <p>No se pudo consultar la información académica.</p>
     <button onClick={() => window.location.reload()}>Reintentar</button>
   </section>;
-  if (!entries || (!institutionOnly && school && loaded?.id !== school)) return <p role="status">Consultando datos académicos…</p>;
+  if (!entries || (school && loaded?.id !== school)) return <p role="status">Consultando datos académicos…</p>;
   const directoryError = (!configuring && loadedCourses?.error) || (needsSubjects && loadedSubjects?.error);
   return (
     <AcademicContext.Provider value={filters}>

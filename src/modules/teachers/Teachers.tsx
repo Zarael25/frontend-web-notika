@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { TeacherSubjects } from "./TeacherSubjects";
 import Link from "next/link";
 import { Pencil, Plus, Power, Presentation, RefreshCw, Search, X } from "lucide-react";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
@@ -23,6 +25,8 @@ export function Teachers() {
 }
 
 function Directory({ school, name, reload }: { school: string; name: string; reload: () => void }) {
+  const params = useSearchParams();
+  const { year } = useAcademicFilters();
   const [rows, setRows] = useState<Teacher[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -43,6 +47,10 @@ function Directory({ school, name, reload }: { school: string; name: string; rel
     const key = normalize(row.displayName);
     names.set(key, (names.get(key) ?? 0) + 1);
   }
+  const opened = rows.find(row => row.id === params.get("profesor"));
+  if (opened) return <TeacherSubjects key={opened.id + year} teacher={opened} schoolName={name}
+    homonym={(names.get(normalize(opened.displayName)) ?? 0) > 1} />;
+  const open = (id: string) => window.history.pushState(null, "", "/profesores?profesor=" + id);
   const visible = rows.filter(row => (!status || row.active === (status === "active")) &&
     normalize(row.displayName).includes(normalize(query))).sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
   function reset() { setQuery(""); setStatus(""); }
@@ -55,7 +63,7 @@ function Directory({ school, name, reload }: { school: string; name: string; rel
   }
   return <section className={styles.page + " " + local.directory}>
     <header className={styles.header}>
-      <div><h1>Profesores</h1><p>{name} · Todas las gestiones</p></div>
+      <div><h1>Profesores</h1><p>{name} · Directorio institucional</p></div>
       <button className={styles.primary} onClick={() => setEditor({})}><Plus size={19}/>Nuevo profesor</button>
     </header>
     {notice && <p role="status">{notice}</p>}
@@ -78,9 +86,11 @@ function Directory({ school, name, reload }: { school: string; name: string; rel
           const action = row.active ? "Desactivar" : "Reactivar";
           return <tr key={row.id}>
             <th scope="row"><div className={local.name}><span aria-hidden>{initials}</span>
-              <div><strong>{row.displayName}</strong>{homonym && <em>Ficha · {row.id.slice(-6)}</em>}</div></div></th>
+              <div><button className={local.open} aria-label={"Materias de " + label}
+                onClick={() => open(row.id)}>{row.displayName}</button>{homonym && <em>Ficha · {row.id.slice(-6)}</em>}</div></div></th>
             <td><b data-active={row.active}>{row.active ? "Activo" : "Inactivo"}</b></td>
             <td><div className={styles.actions}>
+              <button aria-label={"Ver materias de " + label} onClick={() => open(row.id)}>Materias</button>
               <button title="Editar" aria-label={"Editar " + label} onClick={() => setEditor({teacher:row})}><Pencil size={17}/></button>
               <button title={action} aria-label={action + " " + label} onClick={() => setEditor({teacher:row,toggle:true})}><Power size={17}/></button>
             </div></td>

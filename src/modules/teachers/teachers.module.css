@@ -13,3 +13,6 @@
   .directory td:last-child { grid-column: 1/-1; justify-self: end; }
   .directory select { grid-column: 1/-1; }
 }
+
+.directory .name .open { text-align:left; padding:0; color:inherit; font-size:inherit; overflow-wrap:anywhere; }
+.directory .name .open:hover { text-decoration:underline; background:transparent; }

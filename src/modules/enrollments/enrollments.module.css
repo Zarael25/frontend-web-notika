@@ -52,3 +52,8 @@
   .page form footer { gap: 4px; }
   .page form footer button { padding-inline: 10px; }
 }
+
+.page form label.confirm { grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
+.page .confirm input { width: 18px; height: 18px; accent-color: var(--focus); margin: 2px 0; }
+.list summary { color: var(--focus); font-size: .8rem; cursor: pointer; margin-top: 4px; }
+.page form select { width: 100%; text-overflow: ellipsis; }

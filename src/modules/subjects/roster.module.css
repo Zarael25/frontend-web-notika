@@ -1,0 +1,33 @@
+.roster { border-bottom:1px solid var(--line); margin-bottom:12px; min-width:0; }
+.tabs, .toolbar, .toolbar h3, .toolbar label, .state strong { display:flex; align-items:center; gap:8px; }
+.tabs { padding:0 20px 12px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+.roster .tabs button { padding:10px 14px; border:1px solid var(--line); text-align:left; }
+.roster .tabs button[aria-selected=true] { background:var(--cyan); color:var(--ink); border-color:transparent; }
+.toolbar { padding:16px 20px; flex-wrap:wrap; justify-content:space-between; }
+.toolbar h3 { font-size:1rem; }
+.toolbar label { font-size:.86rem; cursor:pointer; }
+.toolbar input { width:17px; height:17px; }
+.roster .message { margin:0; padding:16px 20px 24px; }
+.scroll { max-height:52dvh; overflow:auto; }
+.scroll table { width:100%; border-collapse:collapse; font-size:.88rem; text-align:left; }
+.scroll th, .scroll td { padding:10px 16px; border-top:1px solid var(--line); }
+.scroll thead th { background:var(--surface); position:sticky; top:0; font-size:.8rem; color:var(--muted); }
+.scroll tr > :first-child { text-align:center; width:55px; color:var(--muted); }
+.scroll tr > :last-child { width:40%; }
+.scroll small, .state span { display:block; font-size:.78rem; font-weight:500; margin-top:4px; }
+.scroll small { color:var(--muted); }
+.state { border-left:5px solid var(--subject); padding:9px 12px; border-radius:8px;
+  background:color-mix(in srgb,var(--subject) 12%,var(--surface)); }
+.state strong { font-size:.83rem; }
+.state svg { flex:none; }
+@media(max-width:600px) {
+  .tabs, .toolbar { padding-inline:12px; }
+  .scroll th, .scroll td { padding:8px 4px; font-size:.8rem; }
+  .scroll tr > :first-child { width:32px; }
+  .state { padding:7px 6px; }
+  .state strong { font-size:.76rem; gap:4px; }
+  .state svg { display:none; }
+}
+
+.roster .action { margin-top: 7px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--focus); background: var(--surface); font-weight: 650; }
+.roster .action:disabled { opacity: .6; }

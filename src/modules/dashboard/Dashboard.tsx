@@ -18,7 +18,7 @@ type Entry = { id: string; label: string; section: Section; icon: LucideIcon };
 type Metric = Entry & { id: keyof NonNullable<ReturnType<typeof getSummary>>; color: string };
 
 const metrics: Metric[] = [
-  { id: "students", label: "Estudiantes matriculados", section: "estudiantes", icon: Users, color: "cyan" },
+  { id: "students", label: "Estudiantes matriculados", section: "matriculas", icon: Users, color: "cyan" },
   { id: "subjects", label: "Materias asignadas", section: "materias", icon: BookOpen, color: "violet" },
   { id: "groups", label: "Cursos y paralelos", section: "cursos", icon: GraduationCap, color: "lime" },
   { id: "activities", label: "Actividades activas", section: "actividades", icon: ClipboardList, color: "blue" },

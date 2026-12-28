@@ -36,7 +36,7 @@ export function PanelContent({ slug, action, metric }: { slug: string; action?: 
   if (slug === "profesores") return <Teachers />;
   if (slug === "materias") return <Subjects role={account.role} />;
   if (slug === "matriculas") return <Enrollments role={account.role} />;
-  if (slug === "estudiantes") return <Students role={account.role} register={action === "registrar"} enrolled={metric === "students"} />;
+  if (slug === "estudiantes") return <Students role={account.role} register={action === "registrar"} />;
 
   const destination = dashboardDestination(slug, action, metric);
   const notices = slug === "notificaciones" && !destination;

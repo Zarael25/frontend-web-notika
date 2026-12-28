@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { CourseSubjects } from "./CourseSubjects";
 import Link from "next/link";
 import { GraduationCap, Moon, Pencil, Plus, Power, Search, Sun, Sunset, X } from "lucide-react";
 import type { WebRole } from "../auth/account";
@@ -27,6 +29,11 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
   const [status, setStatus] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
   const [notice, setNotice] = useState("");
+  const params = useSearchParams();
+  const opened = rows.find(row => row.id === params.get("curso"));
+  if (opened) return <CourseSubjects key={opened.id} course={opened} school={item}
+    classId={params.get("clase")} />;
+  const open = (id: string) => window.history.pushState(null, "", "/cursos?curso=" + id);
   const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
   const visible = rows.filter(row => {
     const match = [gradeLabel(row), row.grade + " " + row.group, "Paralelo " + row.group, row.level + " " + row.grade + row.group]
@@ -64,21 +71,25 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
           </select>
         </div>
         {visible.length ? <table aria-label="Cursos por gestión">
-          <thead><tr><th>Curso</th><th>Paralelo</th><th>Turno</th><th>Estudiantes</th><th>Estado</th>{admin && <th>Acciones</th>}</tr></thead>
+          <thead><tr><th>Curso</th><th>Paralelo</th><th>Turno</th><th>Estudiantes</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>{visible.map(row => {
             const Icon = icons[row.shift];
             const label = gradeLabel(row) + " " + row.group + " · " + row.shift;
             const toggle = row.active ? "Desactivar" : "Reactivar";
             return <tr key={row.id}>
-              <th scope="row"><div className={styles.grade}><span>{row.grade}.º</span>{row.level}</div></th>
+              <th scope="row"><button className={styles.grade} aria-label={"Abrir " + label}
+                onClick={() => open(row.id)}><span>{row.grade}.º</span>{row.level}</button></th>
               <td><small>Paralelo </small>{row.group}</td>
               <td><span className={styles.shift}><Icon size={17} aria-hidden />{row.shift}</span></td>
               <td>{row.enrollmentCount}<small>{row.enrollmentCount === 1 ? " estudiante" : " estudiantes"}</small></td>
               <td><b data-active={row.active}>{row.active ? "Activo" : "Inactivo"}</b></td>
-              {admin && <td><div className={styles.actions}>
+              <td><div className={styles.actions}>
+                <button aria-label={"Materias de " + label} onClick={() => open(row.id)}>Materias</button>
+                {admin && <>
                 <button title="Editar" aria-label={"Editar " + label} onClick={() => setEditor({ previous: item, course: row })}><Pencil size={17} /></button>
                 <button title={toggle} aria-label={toggle + " " + label} onClick={() => setEditor({ previous: item, course: row, toggle: true })}><Power size={17} /></button>
-              </div></td>}
+                </>}
+              </div></td>
             </tr>;
           })}</tbody>
         </table> : <div className={styles.empty}>

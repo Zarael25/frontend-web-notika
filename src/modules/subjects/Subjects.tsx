@@ -1,3 +1,6 @@
+import { BlockDialog } from "./BlockDialog";
+import { useSearchParams } from "next/navigation";
+import { SubjectClasses } from "./SubjectClasses";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Check, Pencil, Plus, Power, Search, X } from "lucide-react";
@@ -47,6 +50,8 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [filter, setFilter] = useState("");
+  const [managing, setManaging] = useState(false);
+  const params = useSearchParams();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [notice, setNotice] = useState("");
   const selected = active.some(row => row.id === filter) || filter === "none" ? filter : "";
@@ -55,6 +60,14 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
   })).filter(({ subject, groups }) => normalizeName(subject.name).includes(normalizeName(query)) &&
     (!status || subject.active === (status === "active")) &&
     (!selected || (selected === "none" ? !groups.length : groups.some(row => row.id === selected))));
+
+  const opened = period && catalog.find(subject => subject.id === params.get("materia"));
+  if (opened) return <SubjectClasses key={opened.id} subject={opened} year={period} schoolName={item.name}
+    courses={rows} admin={admin} classId={params.get("clase")} saved={subjectSaved} />;
+
+  function openSubject(id: string) {
+    window.history.pushState(null, "", "?materia=" + id);
+  }
 
   function reset() {
     setQuery("");
@@ -68,9 +81,11 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
         <div><h1>Materias</h1>
           <p>{item.name}{year && " · " + year} · {admin ? "Catálogo de la institución" : "Tus materias asignadas"}</p>
         </div>
-        {admin && <button className={styles.primary} onClick={() => setEditor({})}>
+        {admin && <div className={styles.catalogButtons}>
+          <button onClick={() => setManaging(true)}>Grupos excluyentes</button>
+          <button className={styles.primary} onClick={() => setEditor({})}>
           <Plus size={18} />Nueva materia
-        </button>}
+        </button></div>}
       </div>
       {notice && <p role="status">{notice}</p>}
 
@@ -90,20 +105,23 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
         {results.length ? <ul className={styles.list}>
           {results.map(({ subject, groups }) => <li key={subject.id}>
             <div className={styles.name}><Badge color={subject.color} />
-              <div><h2>{subject.name}</h2><p>{subject.active ? "Activa" : "Inactiva"} · {subject.color}</p></div>
+              <div><h2>{period ? <button className={styles.subjectLink}
+                onClick={() => openSubject(subject.id)}>{subject.name}</button> : subject.name}</h2><p>{subject.active ? "Activa" : "Inactiva"} · {subject.color}</p></div>
             </div>
             <div className={styles.tags}>
               {groups.map(row => <span key={row.id}>{groupName(row)}</span>)}
               {!groups.length && <p>Sin cursos asignados{period && " en " + period}</p>}
             </div>
-            {admin && <div className={styles.actions}>
-              <button aria-label={"Editar " + subject.name} onClick={() => setEditor({ initial: subject })}>
+            <div className={styles.actions}>
+              {period && <button onClick={() => openSubject(subject.id)}
+                aria-label={"Clases de " + subject.name}>Clases</button>}
+              {admin && <><button aria-label={"Editar " + subject.name} onClick={() => setEditor({ initial: subject })}>
                 <Pencil size={16} />Editar
               </button>
               <button title={subject.active ? "Desactivar" : "Reactivar"}
                 aria-label={(subject.active ? "Desactivar " : "Reactivar ") + subject.name}
-                onClick={() => setEditor({initial:subject,toggle:true})}><Power size={17} /></button>
-            </div>}
+                onClick={() => setEditor({initial:subject,toggle:true})}><Power size={17} /></button></>}
+            </div>
           </li>)}
         </ul> : <div className={styles.empty}>
           <BookOpen size={32} />
@@ -112,6 +130,8 @@ function Directory({ item, admin }: { item: Institution; admin: boolean }) {
         </div>}
         <p className={styles.caption}>{results.length} de {catalog.length} materias{period && <> · {assignedCount} {assignedCount === 1 ? "asignada" : "asignadas"} en {period}</>}</p>
       </div>
+      {admin && !period && <p>Crea una gestión académica para asignar clases.</p>}
+      {admin && managing && <BlockDialog school={item.id} subjects={catalog} close={() => setManaging(false)} />}
       {admin && editor && <SubjectDialog editor={editor} item={item} catalog={catalog} close={() => setEditor(null)}
         saved={row => {
           subjectSaved(row);

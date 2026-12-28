@@ -62,3 +62,9 @@
   .page dialog { padding: 16px; }
   .page footer { gap: 2px; }
 }
+
+.page button.grade { padding:0; border-radius:12px; font-size:inherit; }
+.page button.grade:hover { text-decoration:underline; }
+@media(max-width:530px) {
+  .page td:nth-child(6) { grid-area:auto; grid-column:1/-1; justify-self:end; }
+}
