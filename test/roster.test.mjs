@@ -36,3 +36,17 @@ test('registration posts the confirmed enrollment to its class and parallel',asy
   assert.equal(options.headers['X-Notika-Client'],'web');
   assert.deepEqual(JSON.parse(options.body),input);
 });
+
+test('selected students share one confirmed request scoped to the active parallel',async t=>{
+  const students=[id,classId].map((enrollmentId,revision)=>({enrollmentId,revision}));
+  const input={students,confirmed:true};
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:409}));
+  await assert.rejects(loadRoster(id,2026,classId,course,input),/selecci/);
+  assert.equal(mock.mock.calls.length,1);
+  const [url,options]=mock.mock.calls[0].arguments;
+  const params=new URL(url,'http://localhost').searchParams;
+  assert.equal(institutionPath('POST',params),'/institutions/'+id+'/years/2026/classes/'+classId+'/courses/'+course+'/group-registration');
+  assert.equal(institutionPath('GET',params),null);
+  assert.equal(options.method,'POST');
+  assert.deepEqual(JSON.parse(options.body),input);
+});

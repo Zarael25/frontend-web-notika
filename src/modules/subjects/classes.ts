@@ -2,7 +2,6 @@ export type Assignment = {
   subjectId: string;
   teacherId: string;
   courseIds: string[];
-  terms: { practice: number; exam: number }[];
 };
 export type SchoolClass = Omit<Assignment, "teacherId"> & {
   id: string; institutionId: string; academicYear: number; teacherId: string | null;
@@ -24,13 +23,13 @@ async function request(id: string, year: string, input?: Assignment, filter?: { 
   });
   if (response.status === 401) window.location.replace("/");
   if (filter && !response.ok) throw new Error("No se pudieron consultar las clases de esta gestión.");
-  if (response.status === 409) throw new Error("Revisa los cursos. Alguno ya está asignado o dejó de estar disponible. Actualiza la página.");
-  if (response.status === 400) throw new Error("Revisa los cursos y los máximos trimestrales.");
+  if (response.status === 409) throw new Error("Revisa la disponibilidad de los cursos y que los máximos de la gestión estén unificados en Categorías.");
+  if (response.status === 400) throw new Error("Revisa la materia, el profesor y los cursos.");
   if (!response.ok) throw new Error("No se pudo confirmar la operación. Actualiza la página y revisa los datos.");
   const data = await response.json();
   const rows: SchoolClass[] = input ? [data] : data;
   if (rows.some(row => row.institutionId !== id || String(row.academicYear) !== year ||
-      !row.id || !row.courseIds?.length || row.terms?.length !== 3))
+      !row.id || !row.courseIds?.length))
     throw new Error("No se pudo verificar la clase.");
   return rows;
 }

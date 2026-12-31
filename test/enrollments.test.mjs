@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {institutionPath} from '../src/modules/institutions/path.ts';
-import {listAnnual,saveAnnual} from '../src/modules/enrollments/api.ts';
+import {listAnnual,saveAnnual,transferGroup} from '../src/modules/enrollments/api.ts';
 
 const school='1'.repeat(24),course='2'.repeat(24),other='3'.repeat(24);
 const student={studentId:'4'.repeat(24),revision:0,active:false,displayName:'Vega Ana',studentCode:'EST-100',transfers:[]};
@@ -14,6 +14,8 @@ test('annual proxy restricts paths, scope and methods',()=>{
   assert.equal(path('POST'),base);
   assert.equal(path('POST',{resource:'transfer'}),base+'/transfer');
   assert.equal(path('GET',{resource:'transfer'}),null);
+  assert.equal(path('POST',{resource:'group-transfer'}),base+'/group-transfer');
+  assert.equal(path('GET',{resource:'group-transfer'}),null);
   assert.equal(path('PATCH'),null);
   for(const extra of [{year:'bad'},{id:''},{course},{student:school},{classId:other}]) assert.equal(path('POST',extra),null);
 });
@@ -43,4 +45,16 @@ test('annual client rejects wrong year, repeated students and stale changes',asy
   await assert.rejects(listAnnual(school,'2026'));
   data=null;
   await assert.rejects(saveAnnual(school,'2026',enrolled,other,true),/cambió/);
+});
+
+test('group transfers confirm all selected sources in one request',async t=>{
+  const rows=[enrolled,{...enrolled,studentId:'6'.repeat(24),enrollmentId:'7'.repeat(24)}];
+  const mock=t.mock.method(globalThis,'fetch',async()=>Response.json({...payload,students:rows.map(s=>({...s,courseId:other}))}));
+  await assert.rejects(transferGroup(school,'2026',rows,other,false));
+  await assert.rejects(transferGroup(school,'2026',rows,course,true));
+  await transferGroup(school,'2026',rows,other,true);
+  assert.equal(mock.mock.calls.length,1);
+  const [url,options]=mock.mock.calls[0].arguments;
+  assert.match(url,/group-transfer/);
+  assert.deepEqual(JSON.parse(options.body).students,rows.map(s=>({studentId:s.studentId,revision:1,fromEnrollmentId:s.enrollmentId})));
 });

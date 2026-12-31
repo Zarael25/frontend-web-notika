@@ -10,15 +10,21 @@ export type RosterData = {
   enrolledOnly: boolean; students: Student[];
 };
 
+type Seat = { enrollmentId: string; revision: number };
+export type Registration = (Seat & { action: "enroll" | "withdraw" } | { students: Seat[] }) & { confirmed: true };
+
 export async function loadRoster(id: string, year: number, classId: string, course: string,
-  change?: { enrollmentId: string; revision: number; action: "enroll" | "withdraw"; confirmed: true }): Promise<RosterData> {
-  const params = new URLSearchParams({ id, year: String(year), classId, course, resource: change ? "registrations" : "roster" });
+  change?: Registration): Promise<RosterData> {
+  const resource = change && "students" in change ? "group-registration" : change ? "registrations" : "roster";
+  const params = new URLSearchParams({ id, year: String(year), classId, course, resource });
   const response = await fetch("/api/institutions?" + params, {
     method: change ? "POST" : "GET", cache: "no-store",
     headers: change ? { "Content-Type": "application/json", "X-Notika-Client": "web" } : undefined,
     body: change && JSON.stringify(change),
   });
   if (response.status === 401) window.location.replace("/");
+  if (response.status === 409 && resource === "group-registration")
+    throw new Error("Se canceló la selección por un cambio de matrícula o de especialidad. Actualiza la lista.");
   if (response.status === 409) throw new Error("Revisa la matrícula y las alternativas activas del grupo. Actualiza la lista.");
   if (change && !response.ok) throw new Error("No se pudo confirmar el cambio. Actualiza la lista y revisa el curso y la materia.");
   if (!response.ok) throw new Error("No se pudo consultar la lista del paralelo.");

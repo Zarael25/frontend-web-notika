@@ -5,7 +5,7 @@ import type { WebRole } from "../auth/account";
 import type { Course } from "../courses/catalog";
 import type { Institution } from "../institutions/registry";
 import { useAcademicFilters } from "../navigation/AcademicSelector";
-import { listAnnual, saveAnnual, type AnnualStudent } from "./api";
+import { listAnnual, saveAnnual, transferGroup, type AnnualStudent } from "./api";
 import { normalizeName } from "../subjects/catalog";
 import styles from "./enrollments.module.css";
 
@@ -36,7 +36,9 @@ function Directory({ item }: { item: Institution }) {
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
-  const [subject, setSubject] = useState("");
+  const [picked, pick] = useState<string[]>([]);
+  const [multiple, setMultiple] = useState(false);
+  const selected = people.filter(row => picked.includes(row.studentId));
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
   const modal = useRef<HTMLDialogElement>(null);
@@ -64,23 +66,26 @@ function Directory({ item }: { item: Institution }) {
   const student = people.find(person => person.studentId === studentId);
   const course = active.find(row => row.id === courseId);
   const candidates = people.filter(person => matches(person, search));
-  const transfer = !!student?.courseId;
-  const duplicate = transfer && student?.courseId === courseId;
+  const transfer = multiple || !!student?.courseId;
+  const duplicate = multiple ? selected.some(row => row.courseId === courseId) : student?.courseId === courseId && transfer;
   const lines = people.filter(person => person.courseId);
-  const results = lines.filter(person => matches(person, query) && (!group || person.courseId === group) &&
-    (!subject || subjects(person.courseId!).some(entry => entry.id === subject)));
+  const results = lines.filter(person => matches(person, query) && (!group || person.courseId === group));
   const current = Math.min(page, Math.max(0, Math.ceil(results.length / pageSize) - 1));
   const start = current * pageSize;
 
+  const allPicked = results.length > 0 && results.every(row => picked.includes(row.studentId));
   function reset() {
-    setQuery(""); setGroup(""); setSubject(""); setPage(0);
+    pick([]);
+    setQuery(""); setGroup(""); setPage(0);
   }
   function refresh() {
+    pick([]);
     setError(""); setNotice(""); setLoading(true); reload(n => n + 1);
   }
-  function open(person?: AnnualStudent) {
+  function open(person?: AnnualStudent, batch = false) {
+    setMultiple(batch);
     setError(""); setNotice(""); setStudentId(person?.studentId ?? ""); setSearch(""); setConfirmed(false);
-    setCourseId(!person && active.some(row => row.id === group) ? group : "");
+    setCourseId(!batch && !person && active.some(row => row.id === group) ? group : "");
     setCreating(true);
   }
   function close() {
@@ -88,10 +93,12 @@ function Directory({ item }: { item: Institution }) {
     setCreating(false); setError("");
   }
   async function save() {
-    if (busy || !student || !course || duplicate || transfer !== confirmed) return;
+    if (busy || (multiple ? !selected.length : !student) || !course || duplicate || transfer !== confirmed) return;
     setBusy(true); setError("");
     try {
-      const data = await saveAnnual(item.id, period, student, course.id, confirmed);
+      const data = multiple
+        ? await transferGroup(item.id, period, selected, course.id, confirmed)
+        : await saveAnnual(item.id, period, student!, course.id, confirmed);
       setPeople(data);
       const counts = new Map<string, number>();
       for (const row of data) if (row.courseId) counts.set(row.courseId, (counts.get(row.courseId) ?? 0) + 1);
@@ -100,6 +107,10 @@ function Directory({ item }: { item: Institution }) {
         if (row.enrollmentCount !== enrollmentCount) courseSaved({ ...row, enrollmentCount });
       }
       reset(); setGroup(course.id); setCreating(false);
+      if (multiple || !student) {
+        setNotice("Traslados confirmados · " + selected.length + " · " + groupLabel(course));
+        return;
+      }
       const number = data.find(person => person.studentId === student.studentId)?.listNumber;
       setPage(Math.floor(((number ?? 1) - 1) / pageSize));
       setNotice((transfer ? "Traslado confirmado" : "Matrícula registrada") + " · " +
@@ -126,19 +137,30 @@ function Directory({ item }: { item: Institution }) {
         <div className={styles.tools}>
           <label><Search size={17} /><input aria-label="Buscar estudiante" type="search" placeholder="Nombre o código"
             value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} /></label>
-          <select aria-label="Filtrar por curso" value={group} onChange={e => { setGroup(e.target.value); setPage(0); }}>
+          <select aria-label="Filtrar por curso" value={group} onChange={e => { pick([]); setGroup(e.target.value); setPage(0); }}>
             <option value="">Todos los cursos</option>
             {rows.map(row => <option key={row.id} value={row.id}>{label(row.id)}</option>)}
           </select>
-          <select aria-label="Filtrar por materia del curso" value={subject} onChange={e => { setSubject(e.target.value); setPage(0); }}>
-            <option value="">Materias del curso</option>
-            {catalog.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-          </select>
         </div>
+        {(results.length > 0 || !!picked.length) && <div className={styles.selection}>
+          {!!results.length && <label><input type="checkbox" checked={allPicked}
+            disabled={!allPicked && new Set([...picked, ...results.map(row => row.studentId)]).size > 100}
+            onChange={() => pick(allPicked ? picked.filter(id => !results.some(row => row.studentId === id))
+              : [...new Set([...picked, ...results.map(row => row.studentId)])])} />
+            Todos los resultados ({results.length})</label>}
+          {results.length > 100 && <small>Filtra por curso o marca hasta 100 estudiantes.</small>}
+          {!!picked.length && <button onClick={() => pick([])}>Limpiar selección</button>}
+          <button className={styles.primary} disabled={!picked.length} onClick={() => open(undefined, true)}>
+            <ArrowRightLeft size={16} />Trasladar seleccionados ({picked.length})</button>
+        </div>}
         {results.length ? <ul className={styles.list}>
           {results.slice(start, start + pageSize).map(person =>
             <li key={person.studentId}>
-              <div className={styles.person}><span>{person.listNumber}</span>
+              <div className={styles.person}>
+                <input type="checkbox" aria-label={"Seleccionar " + person.displayName + " " + person.studentCode}
+                  checked={picked.includes(person.studentId)} disabled={picked.length >= 100 && !picked.includes(person.studentId)}
+                  onChange={e => pick(e.target.checked ? [...picked, person.studentId] : picked.filter(id => id !== person.studentId))} />
+                <span>{person.listNumber}</span>
                 <div><strong>{person.displayName}</strong><small>{person.studentCode}{!person.active && " · Cuenta inactiva"}</small></div>
               </div>
               <div>{label(person.courseId!)}
@@ -159,12 +181,15 @@ function Directory({ item }: { item: Institution }) {
         </footer>
       </div>}
     {creating && <dialog ref={modal} aria-labelledby="enroll-title" onCancel={e => { e.preventDefault(); close(); }}>
-      <div className={styles.header}><h2 id="enroll-title">{transfer ? "Trasladar estudiante" : "Nueva matrícula"}</h2>
+      <div className={styles.header}><h2 id="enroll-title">{multiple ? "Trasladar estudiantes (" + selected.length + ")" : transfer ? "Trasladar estudiante" : "Nueva matrícula"}</h2>
         <button disabled={busy} aria-label="Cerrar" onClick={close}><X size={19} /></button></div>
       <p>{item.name} · {year}</p>
       {!people.length ? <p><Link href="/estudiantes">Registra un estudiante</Link> para continuar.</p> :
         !active.length ? <p><Link href="/cursos">Crea o reactiva un curso</Link> para continuar.</p> :
         <form onSubmit={e => { e.preventDefault(); void save(); }}>
+          {multiple ? <ul className={styles.review}>{selected.map(row => <li key={row.studentId}>
+            <strong>{row.displayName}</strong> · {row.studentCode}<br />{label(row.courseId!)}
+          </li>)}</ul> : <>
           <label>Buscar por nombre o código<input type="search" disabled={busy} value={search} onChange={e => {
             setSearch(e.target.value); setStudentId(""); setConfirmed(false); setError("");
           }} /></label>
@@ -178,12 +203,15 @@ function Directory({ item }: { item: Institution }) {
           </select></label>
           {student && !student.active && <p>La cuenta seguirá inactiva.</p>}
           {student?.courseId && <p>Origen · {label(student.courseId)}</p>}
+          </>}
           <label>{transfer ? "Destino" : "Curso, paralelo y turno"}<select disabled={busy} value={courseId} required onChange={e => {
             setCourseId(e.target.value); setConfirmed(false); setError("");
           }}>
             <option value="">Seleccionar curso</option>
-            {active.map(row => <option key={row.id} value={row.id}>{groupLabel(row)}</option>)}
+            {active.filter(row => !multiple || !selected.some(person => person.courseId === row.id)).map(row => <option key={row.id} value={row.id}>{groupLabel(row)}</option>)}
           </select></label>
+          {multiple && active.every(row => selected.some(person => person.courseId === row.id)) &&
+            <p role="alert">Elige estudiantes de un mismo curso o activa otro destino.</p>}
           {duplicate && <p role="alert">Ya tiene matrícula en este curso.</p>}
           {course && !duplicate && <div className={styles.preview}>
             <strong><BookOpen size={18} />{groupLabel(course)}</strong>
@@ -197,8 +225,8 @@ function Directory({ item }: { item: Institution }) {
           </div>}
           {error && <p role="alert">{error}</p>}
           <footer><button type="button" disabled={busy} onClick={close}>Cancelar</button>
-            <button className={styles.primary} disabled={busy || !student || !course || duplicate || transfer !== confirmed}>
-              {busy ? "Guardando…" : transfer ? "Confirmar traslado" : "Matricular"}</button></footer>
+            <button className={styles.primary} disabled={busy || (multiple ? !selected.length : !student) || !course || duplicate || transfer !== confirmed}>
+              {busy ? "Guardando…" : multiple ? "Confirmar traslados" : transfer ? "Confirmar traslado" : "Matricular"}</button></footer>
         </form>}
     </dialog>}
   </section>;

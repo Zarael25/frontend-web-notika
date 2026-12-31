@@ -14,7 +14,7 @@ async function forward(request: Request) {
   const api = process.env.NOTIKA_API_URL || "http://127.0.0.1:4000/api/v1";
   try {
     const response = await fetch(api + path, {
-      method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
+      method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout((path.endsWith("/classroom/imports") || path.endsWith("/sync") || path.endsWith("/verify")) && method==="POST" ? 180000 : (path.includes("/classroom") || path.includes("/gradebook/")) ? 60000 : 15000),
       headers: { Cookie: "notika_web=" + token, "X-Notika-Client": "web", "Content-Type": "application/json" },
       body: method === "GET" ? undefined : await request.text(),
     });

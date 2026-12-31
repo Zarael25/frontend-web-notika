@@ -1,6 +1,8 @@
 export function institutionPath(method: string, params: URLSearchParams) {
   const id = params.get("id");
   const resource = params.get("resource");
+  if(resource==="daily-review" || resource==="trial-review")
+    return method==="GET" && params.size===1?"/institutions/reviews/"+resource.split("-")[0]:null;
   const year = params.get("year");
   const course = params.get("course");
   const objectId = /^[a-f0-9]{24}$/;
@@ -10,6 +12,11 @@ export function institutionPath(method: string, params: URLSearchParams) {
   const teacher = params.get("teacher");
   const classId = params.get("classId");
   const student = params.get("student");
+  if (resource === "student-classroom") {
+    if (!id || !student || !objectId.test(student) || method !== "PATCH" ||
+        [...params.keys()].some(key => !["id", "student", "resource"].includes(key))) return null;
+    return path + "/students/" + student + "/classroom";
+  }
   if (resource === "student-profile" || resource === "student-check") {
     if (!id || [...params.keys()].some(key => !["id", "student", "resource"].includes(key))) return null;
     const base = path + "/students";
@@ -29,13 +36,29 @@ export function institutionPath(method: string, params: URLSearchParams) {
         [...params.keys()].some(key => !["id", "year", "resource"].includes(key))) return null;
     return path + "/years/" + year + "/enrollments/" + (resource === "enrollment-preview" ? "preview" : "confirm");
   }
-  if (resource === "enrollments" || resource === "transfer") {
+  if (resource === "enrollments" || resource === "transfer" || resource === "group-transfer") {
     if (!id || !year || !/^[1-9]\d{3}$/.test(year) ||
         [...params.keys()].some(key => !["id", "year", "resource"].includes(key)) ||
         (method !== "POST" && !(method === "GET" && resource === "enrollments"))) return null;
-    return path + "/years/" + year + "/enrollments" + (resource === "transfer" ? "/transfer" : "");
+    return path + "/years/" + year + "/enrollments" + (resource === "enrollments" ? "" : "/" + resource);
   }
-  if (resource === "roster" || resource === "registrations") {
+  if (resource === "daily" || resource === "verify" || resource === "sync" || resource === "decisions" || resource === "sync-preview" || resource === "headers" || resource === "codes" || resource === "sheet" || resource === "gradebook" || resource === "audit" || resource === "comparison" || resource === "activity" || resource === "exclusions" || resource === "drafts") {
+    const ordinal=params.get("ordinal");
+    if ((resource==="sheet"?!["GET","POST"].includes(method):method!==(resource==="daily" || resource==="sync-preview" || resource==="gradebook" || resource==="audit" || resource==="comparison"?"GET":"POST")) || !id || !year || !/^[1-9][0-9]{3}$/.test(year) || !classId || !objectId.test(classId) ||
+      !ordinal || !/^[123]$/.test(ordinal) || params.size!==5) return null;
+    return path + "/years/" + year + "/classes/" + classId + "/gradebook/" + ordinal + (resource==="gradebook"?"":"/"+resource);
+  }
+  if (resource === "classroom-submissions" || resource === "classroom-imports") {
+    if (!id || !year || !/^[1-9][0-9]{3}$/.test(year) || !classId || !objectId.test(classId) ||
+        (method!=="POST" && !(method==="GET" && resource==="classroom-imports")) || [...params.keys()].some(key=>!["id","year","classId","resource"].includes(key))) return null;
+    return path + "/years/" + year + "/classes/" + classId + "/classroom/"+(resource==="classroom-imports"?"imports":"submissions");
+  }
+  if (resource === "classroom" || resource === "classroom-work" || resource === "classroom-students") {
+    if (!id || !year || !/^[1-9][0-9]{3}$/.test(year) || !classId || !objectId.test(classId) ||
+      !["GET", "POST"].includes(method) || [...params.keys()].some(key => !["id","year","classId","resource"].includes(key))) return null;
+    return path + "/years/" + year + "/classes/" + classId + "/classroom" + (resource === "classroom-students" ? "/students" : resource === "classroom-work" ? "/work" : "");
+  }
+  if (resource === "roster" || resource === "registrations" || resource === "group-registration") {
     if (method !== (resource === "roster" ? "GET" : "POST") || !id || !year || !/^[1-9][0-9]{3}$/.test(year) ||
         !course || !objectId.test(course) || !classId || !objectId.test(classId) ||
         [...params.keys()].some(key => !["id", "year", "resource", "classId", "course"].includes(key))) return null;
@@ -67,6 +90,11 @@ export function institutionPath(method: string, params: URLSearchParams) {
   if (resource === "exclusive-blocks") {
     if (!id || year !== null || course !== null || !["GET", "PUT"].includes(method)) return null;
     return path + "/exclusive-blocks";
+  }
+  if (resource === "annual-limits") {
+    if (!id || !year || !/^[1-9][0-9]{3}$/.test(year) || !["GET","POST"].includes(method) ||
+        [...params.keys()].some(key => !["id","year","resource"].includes(key))) return null;
+    return path + "/years/" + year + "/classes/annual-limits";
   }
   if (resource === "classes") {
     if (!id || !year || !/^[1-9][0-9]{3}$/.test(year) || course !== null ||

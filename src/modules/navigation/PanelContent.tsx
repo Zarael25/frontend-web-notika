@@ -13,6 +13,7 @@ import { Students } from "@/modules/students/Students";
 import { Enrollments } from "@/modules/enrollments/Enrollments";
 import { Profile, GeneralSettings, AssistantScope } from "../auth/Profile";
 import { Users } from "../auth/Users";
+import { AnnualCategories } from "../evaluation/AnnualCategories";
 import { Evaluation } from "../evaluation/Evaluation";
 import { canVisit, routes } from "./routes";
 import styles from "./panel.module.css";
@@ -27,7 +28,8 @@ export function PanelContent({ slug, action, metric }: { slug: string; action?: 
   if (slug === "luzmin") return <AssistantScope admin={account.role === "admin"} />;
   if (slug === "usuarios") return <Users />;
   if (slug === "dashboard") return <Dashboard account={account} />;
-  if (slug === "auditoria" || slug === "reportes" || slug === "exportaciones" || slug === "comunicados" || (slug === "notificaciones" && action !== "cuenta") || slug === "categorias" || slug === "actividades" || slug === "calificaciones" || slug === "publicaciones" || slug === "importaciones" || slug === "comparacion" || slug === "borradores") {
+  if (slug === "categorias") return <AnnualCategories />;
+  if (slug === "auditoria" || slug === "reportes" || slug === "exportaciones" || slug === "comunicados" || (slug === "notificaciones" && action !== "cuenta") || slug === "actividades" || slug === "calificaciones" || slug === "publicaciones" || slug === "importaciones" || slug === "comparacion" || slug === "borradores") {
     return <Evaluation editable={account.role === "admin" || !!account.access?.edit} page={slug} action={action} metric={metric} admin={account.role === "admin"} />;
   }
   if (slug === "instituciones") return <Institutions role={account.role} />;

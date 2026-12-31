@@ -44,7 +44,7 @@ export function RecentActivity({ role }: { role: WebRole }) {
     <section aria-labelledby="activity-title">
       <div className={styles.header}>
         <h2 id="activity-title">Actividad reciente{!recent.length && " · Ejemplos"}</h2>
-        <Link href="/auditoria">Ver historial por clase</Link>
+        {role==="admin" && <Link href="/auditoria">Auditoría de evaluación</Link>}
         <div role="group" aria-label="Filtrar por autor">
           {(["all", "admin", "assistant"] as const).map(key => (
             <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>

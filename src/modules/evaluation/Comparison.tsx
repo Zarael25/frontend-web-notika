@@ -1,92 +1,132 @@
 import Link from "next/link";
-import { useState } from "react";
-import { Search, ChevronRight } from "lucide-react";
-import { classroomRows } from "./classroom";
-import { columns, enabled, format, invalid, numeric, type Workspace } from "./model";
-import { Dialog } from "./Settings";
+import {useEffect,useRef,useState} from "react";
+import {readSheets,sheetStates,sheetDifference,type SheetRead,type SheetState,compareCell,comparisons,readComparison,states,type ComparisonRead,type ComparisonState} from "./readPreview";
+import {savedBook,type SavedBook} from "./savedBook";
 import s from "./evaluation.module.css";
+import ui from "./submissions.module.css";
 
-type Row = ReturnType<typeof classroomRows>[number];
-const states = {
-  check: ["Revisar", "error"],
-  manual: ["Ajuste protegido", "draft"],
-  source: ["Sin importar", "draft"],
-  pending: ["Pendiente", "draft"],
-  same: ["Coincide", "ok"],
-} as const;
+const tones={conflict:"conflict",changed:"change",manual:"same",different:"change",pending:"change",missing:"excluded",same:"create",excluded:"excluded"};
+const normalize=(v:string)=>v.normalize("NFD").replace(/\p{M}/gu,"").trim().toLowerCase();
+const date=(v:string)=>new Date(v).toLocaleString("es-BO");
+const short=(code:string)=>code.replace(/^TP0*/,"P").replace(/^EX0*/,"E");
 
-function compare(row: Row) {
-  const { task, person, value, issue, current, original, manual } = row;
-  const published = task.published?.scores[person.id] ?? "";
-  const mismatch = !issue && (!current || numeric(value) !== numeric(current));
-  const changed = !issue && (!original || numeric(value) !== numeric(original));
-  const reason = issue || (invalid(current, task.max) ? "Propuesta fuera de escala o inválida" :
-    manual && mismatch ? "La nota de Classroom difiere del ajuste manual. Se conserva el ajuste." :
-    changed ? "El valor de Classroom todavía no se ha importado." :
-    mismatch ? "El libro difiere del original importado." :
-    !published || numeric(published) !== numeric(current) ? "La propuesta aún no coincide con una nota verificada." :
-    "Classroom, el original importado, el libro y la nota visible coinciden.");
-  const status = issue || invalid(current,task.max) ? "check" : manual && mismatch ? "manual" :
-    changed ? "source" : mismatch ? "check" :
-    !published || numeric(published) !== numeric(current) ? "pending" : "same";
-  return { ...row, published, status, reason, key: JSON.stringify([task.id,person.id]) } as const;
-}
+export function Comparison({book,admin,reload}:{book:SavedBook;admin:boolean;reload:()=>void}){
+  const [filter,pick]=useState<ComparisonState|"all"|"attention">("all");
+  const [sheetFilter,selectSheet]=useState<SheetState|"all"|"differences">("all");
+  const [activity,choose]=useState("");
+  const [search,find]=useState("");
+  const [parallel,group]=useState("");
+  const [live,show]=useState<{results?:Map<string,ComparisonRead>;sheets?:SheetRead;at:string}>();
+  const [busy,load]=useState<number>();
+  const [error,warn]=useState(false);
+  const request=useRef<AbortController|null>(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  const linked=book.activities.filter(a=>a.linked).length;
+  async function compare(){
+    if(!admin || busy!==undefined)return;
+    const controller=new AbortController();
+    request.current=controller;
+    load(0);warn(false);show(undefined);selectSheet("all");
+    try{
+      const [classroom,sheets]=await Promise.allSettled([readComparison(book,controller.signal,load),readSheets(book,controller.signal)]);
+      if(classroom.status==="rejected" && sheets.status==="rejected")throw new Error();
+      const latest=await savedBook(book.institutionId,String(book.academicYear),book.classId,book.subjectId,book.ordinal,controller.signal,true);
+      if(latest.revision!==book.revision || latest.activities.length!==book.activities.length ||
+        latest.activities.some((a,i)=>a.id!==book.activities[i].id || a.code!==book.activities[i].code) || latest.students.length!==book.students.length ||
+        latest.students.some((r,i)=>r.seatId!==book.students[i].seatId || r.studentCode!==book.students[i].studentCode ||
+          r.cells.some((c,j)=>c.revision!==book.students[i].cells[j]?.revision ||
+            c.publishedRevision!==book.students[i].cells[j]?.publishedRevision || c.draftStatus!==book.students[i].cells[j]?.draftStatus)))throw new Error();
+      if(!controller.signal.aborted)show({results:classroom.status==="fulfilled"?classroom.value:undefined,
+        sheets:sheets.status==="fulfilled"?sheets.value:undefined,at:new Date().toISOString()});
+    }catch{if(!controller.signal.aborted)warn(true);}
+    finally{if(!controller.signal.aborted)load(undefined);}
+  }
+  const counts={conflict:0,changed:0,manual:0,different:0,pending:0,missing:0,same:0,excluded:0};
+  const query=normalize(search);
+  const rows=book.students.flatMap(student=>{
+    if((parallel && student.parallel!==parallel) || !normalize(student.displayName+" "+student.studentCode).includes(query))return [];
+    return student.cells.flatMap((cell,i)=>{
+      const a=book.activities[i];
+      if(activity && a.id!==activity)return [];
+      const remote=live?.results?.get(a.id)?.rows.get(student.studentCode);
+      const sheet=live?.sheets?.get(student.studentCode)?.get(a.id);
+      if(sheetFilter!=="all" && (sheetFilter==="differences"?!sheetDifference(sheet?.status):sheet?.status!==sheetFilter))return [];
+      const state=compareCell(cell,remote);
+      const matchesAll=state==="same" && (!live || (!!remote && sheet?.status==="same"));
+      if(state!=="same" || matchesAll)counts[state]++;
+      return [{student,cell,a,remote,state,sheet,matchesAll}];
+    });
+  });
 
-export function Comparison({ book, students }: Pick<Workspace,"book" | "students">) {
-  const [activity,setActivity] = useState("");
-  const [query,setQuery] = useState("");
-  const [filter,setFilter] = useState("all");
-  const [detail,setDetail] = useState("");
-  const tasks = enabled(book).flatMap(c => columns(book,c)).filter(t => t.source === "Classroom");
-  if (!tasks.length) return <div className={s.empty}><h2>Sin actividades de Classroom</h2>
-    <p>La clase seleccionada no tiene actividades vinculadas.</p><Link href="/calificaciones">Ver libro</Link></div>;
-  const rows = tasks.filter(t => !activity || t.id === activity)
-    .flatMap(task => classroomRows(task,students)).filter(r =>
-      (r.person.name + " " + r.code).toLowerCase().includes(query.trim().toLowerCase())).map(compare);
-  const visible = rows.filter(r => filter === "all" || r.status === filter);
-  const selected = visible.find(r => r.key === detail);
-  return <>
-    <div className={s.bar}>
-      <label className={s.search}><Search size={16}/><input type="search" aria-label="Buscar estudiante"
-        placeholder="Nombre o código" value={query} onChange={e => setQuery(e.target.value)}/></label>
-      <select aria-label="Actividad" value={activity} onChange={e => setActivity(e.target.value)}>
-        <option value="">Todas las actividades</option>
-        {tasks.map(t => <option key={t.id} value={t.id}>{t.code} · {t.name}</option>)}
-      </select>
-    </div>
-    <div className={s.actions}>
-      <button aria-pressed={filter === "all"} onClick={() => setFilter("all")}>Todas · {rows.length}</button>
-      {Object.entries(states).map(([id,[label]]) => <button key={id} aria-pressed={filter === id}
-        onClick={() => setFilter(id)}>{label} · {rows.filter(r => r.status === id).length}</button>)}
-    </div>
-    <p>Solo lectura · Classroom muestra el valor de origen actual. Importada es la última lectura guardada en Notika. Visible es la nota que ve el estudiante.</p>
-    {visible.length ? <div className={s.grid} tabIndex={0} role="region" aria-label="Comparación por estudiante y actividad">
-      <table className={s.comparison}>
-        <thead><tr>{["Estudiante","Actividad","Classroom","Importada","Propuesta","Visible","Estado","Detalle"].map(h =>
-          <th scope="col" key={h}>{h}</th>)}</tr></thead>
-        <tbody>{visible.map(r => <tr key={r.key}>
-          <th scope="row">{r.person.name}<small>{r.code}</small></th>
-          <td title={r.task.name}>{r.task.code}<br/><small>/{format(r.task.max)}</small></td>
-          <td>{r.value || "—"}</td><td>{r.original || "—"}</td>
-          <td className={s.avg}>{r.current || "—"}</td><td>{r.published || "—"}</td>
-          <td><span className={s.badge} data-state={states[r.status][1]}>{states[r.status][0]}</span></td>
-          <td><button aria-label={"Ver detalle de " + r.person.name + " · " + r.task.code} onClick={() => setDetail(r.key)}>
-            Ver <ChevronRight size={15}/></button></td>
-        </tr>)}</tbody>
-      </table>
-    </div> : <div className={s.empty}><h2>Sin resultados</h2><p>{students.length ? "Prueba con otro filtro o actividad." : "Este grupo no tiene estudiantes."}</p></div>}
-    {selected && <Dialog title={states[selected.status][0]} close={() => setDetail("")}>
-      <h3>{selected.person.name} · {selected.code}</h3>
-      <p>{selected.task.code} · {selected.task.name} · Máximo {format(selected.task.max)}</p>
-      <p>{selected.reason}</p>
-      <div className={s.preview}>
-        <p>Classroom <b>{selected.value || "—"}</b></p>
-        <p>Última importación <b>{selected.original || "—"}</b></p>
-        <p>{selected.manual ? "Ajuste manual" : "Propuesta"} <b>{selected.current || "—"}</b></p>
-        <p>Visible para el estudiante <b>{selected.published ? selected.published + " / " + selected.task.published?.max : "Sin calificación"}</b></p>
+  const order=Object.keys(counts);
+  const attentionStates=new Set(["conflict","changed","manual","different"]);
+  const attention=rows.filter(r=>attentionStates.has(r.state) || sheetDifference(r.sheet?.status)).length;
+  const visible=rows.filter(r=>filter==="all" || (filter==="attention"?attentionStates.has(r.state) || sheetDifference(r.sheet?.status):filter==="same"?r.matchesAll:r.state===filter))
+    .sort((a,b)=>order.indexOf(a.state)-order.indexOf(b.state));
+  const unmatched=live?.results && [...live.results.values()].reduce((n,v)=>n+v.unmatched,0);
+  return <section className={s.card+" "+ui.preview}>
+    <div className={s.bar}><h2>Revisión de discrepancias</h2><div className={s.actions}>
+      <button disabled={busy!==undefined} onClick={reload}>Actualizar registro</button>
+      {admin && linked>0 && <button className={s.primary} disabled={busy!==undefined} onClick={compare}>
+        {busy!==undefined?"Consultando "+busy+" / "+linked:"Comprobar todas las notas"}</button>}
+      {admin && <Link href="/importaciones">Importaciones</Link>}
+    </div></div>
+    <p>Original es la última nota importada de Classroom. {admin && "Sheets se compara con el borrador o, si no existe, con la publicada."} Esta consulta no modifica notas ni envía avisos.</p>
+    {error && <p role="alert">No se pudo verificar la comparación completa. Actualiza el registro y revisa los vínculos. Solo se muestran datos guardados.</p>}
+    <p role="status">{live?"Consulta del "+date(live.at)+" · Classroom "+(live.results?"consultado":"no disponible")+" · Sheets "+(live.sheets?"consultado":"no disponible"):
+      "Datos guardados en Notika · "+linked+" actividades vinculadas en este trimestre"}</p>
+    {live && (!live.results || !live.sheets) && <p role="alert">Comparación parcial. Revisa el acceso y los vínculos de {live.results?"Sheets":"Classroom"} en Importaciones.</p>}
+    {!!unmatched && <p role="alert">{unmatched} entregas o destinatarios sin correspondencia. Revisa los vínculos en Importaciones.</p>}
+    {!book.activities.length?<p>Sin actividades activas guardadas en este trimestre.</p>:<>
+      <div className={ui.tools}>
+        <input aria-label="Buscar estudiante" placeholder="Buscar estudiante" value={search} onChange={e=>find(e.target.value)}/>
+        <select aria-label="Paralelo" value={parallel} onChange={e=>group(e.target.value)}><option value="">Todos los paralelos</option>
+          {[...new Set(book.students.map(r=>r.parallel))].map(p=><option key={p}>{p}</option>)}</select>
+        <select aria-label="Actividad" value={activity} onChange={e=>choose(e.target.value)}><option value="">Todas las actividades</option>
+          {book.activities.map(a=><option key={a.id} value={a.id}>{short(a.code)} · {a.title}</option>)}</select>
+        <select aria-label="Estado de la comparación" value={filter} onChange={e=>pick(e.target.value as typeof filter)}>
+          <option value="all">Todos los estados ({rows.length})</option><option value="attention">Diferencias y ajustes ({attention})</option>
+          {Object.entries(comparisons).map(([key,label])=><option key={key} value={key}>{label} ({counts[key as ComparisonState]})</option>)}
+        </select>
+        {live?.sheets && <select aria-label="Estado en Sheets" value={sheetFilter} onChange={e=>selectSheet(e.target.value as typeof sheetFilter)}>
+          <option value="all">Sheets · Todos</option><option value="differences">Diferencias en Sheets</option>
+          {Object.entries(sheetStates).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        </select>}
       </div>
-      {selected.manual && <p>Motivo · {selected.task.reasons?.[selected.person.id] || "Sin motivo registrado en la demo"}</p>}
-      <footer><Link href="/calificaciones">Ver libro</Link><button onClick={() => setDetail("")}>Cerrar</button></footer>
-    </Dialog>}
-  </>;
+      <p>{visible.length} de {rows.length} celdas · {counts.conflict} conflictos · {counts.manual} ajustes manuales · {live?.sheets && <>{rows.filter(r=>sheetDifference(r.sheet?.status)).length} diferencias en Sheets · </>}{live?.results && <>{counts.changed} cambios en Classroom · </>}{counts.pending} pendientes</p>
+      {!visible.length?<p>Sin resultados para estos filtros.</p>:<div className={ui.scroll+" "+ui.comparison}><table>
+        <thead><tr><th>Estudiante</th><th>Actividad</th>{live && <th>Classroom ahora</th>}<th>Original<small>Notika</small></th><th>Borrador<small>Notika</small></th><th>Publicada<small>Notika</small></th>{live && <th>Sheets ahora</th>}<th>Estado y detalle</th></tr></thead>
+        <tbody>{visible.map(({student,cell,a,remote,state,sheet})=>{
+          const last=cell.history?.[0];
+          return <tr key={student.studentCode+":"+a.id}>
+            <th scope="row">{student.displayName}<small>{student.parallel} · N.º {student.listNumber}</small></th>
+            <td title={a.title}>{short(a.code)} / {a.max}</td>
+            {live && <td>{!live.results?"Sin lectura":remote?.localExcluded?"Excluido":remote?remote.observed??remote.score??"—":"Sin vínculo"}
+              {remote && !remote.localExcluded && <small>{states[remote.status]}</small>}</td>}
+            <td>{cell.original??"—"}{cell.basis==="zero" && <small>Recibido 0</small>}{cell.basis==="pendingDelivery" && <small>Sin entregar</small>}</td>
+            <td>{cell.draft??"—"}<small>{cell.draftResult==="pendingGrade"?"Por calificar":cell.source==="manual"?"Manual":cell.source==="classroom"?"Classroom":""}</small></td>
+            <td>{cell.published??"—"}<small>{cell.published==null?"Sin publicar":"Vigente"}</small></td>
+            {live && <td data-action={sheet?.status} title={sheet?.detail}>{!sheet?"Sin lectura":sheet.status==="excluded"?"—":sheet.current??"—"}
+              {sheet && <small>{sheetStates[sheet.status]}{sheet.address?" · "+sheet.tab+"!"+sheet.address:""}</small>}</td>}
+            <td data-action={state==="same" && sheetDifference(sheet?.status)?sheet?.status==="conflict"?"conflict":"change":tones[state]}><details>
+              <summary>{cell.localExcluded?"Excluido en Notika":state!=="same"?comparisons[state]:
+                sheet && sheetDifference(sheet.status)?sheetStates[sheet.status]:
+                live && (!live.results || !sheet || !remote || sheet.status==="excluded")?"Comparación parcial":comparisons[state]}</summary>
+              {sheet && <p>Sheets · {sheet.detail}</p>}
+              <p>{a.title}</p>
+              {remote?.reason && <p>{remote.reason}</p>}
+              {cell.reason && <p>{cell.reason}</p>}
+              {cell.readAt && <p>Última lectura · {date(cell.readAt)}</p>}
+              {cell.observed!=null && <p>Valor recibido · {cell.observed}</p>}
+              {cell.draftRevision!=null && <p>Borrador · revisión {cell.draftRevision} · {cell.draftStatus==="failed"?"Falló la sincronización":cell.draftStatus==="approved"?"Aprobado":cell.draftStatus==="syncing"?"En sincronización":"Pendiente de aprobación"}</p>}
+              {cell.draftResult==="copied" && <p>Copia confirmada</p>}
+              {cell.draftResult==="notSubmitted" && <p>No entregó</p>}
+              {last && <p>Último ajuste · {last.role==="owner"?"Administrador":"Asistente"} · {date(last.date)} · {last.previous??"—"} → {last.score??"Por calificar"} · {last.reason}</p>}
+              {cell.publishedAt && <p>Publicación · revisión {cell.publishedRevision} · {date(cell.publishedAt)}</p>}
+            </details></td>
+          </tr>;
+        })}</tbody>
+      </table></div>}
+    </>}
+  </section>;
 }

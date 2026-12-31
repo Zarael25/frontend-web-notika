@@ -24,7 +24,7 @@ export const routes = [
   { slug: "materias", title: "Materias", group: "Académico", icon: BookOpen },
   { slug: "estudiantes", title: "Estudiantes", group: "Académico", icon: Users },
   { slug: "matriculas", title: "Matrículas", group: "Académico", icon: ContactRound },
-  { slug: "categorias", title: "Categorías", group: "Evaluación", icon: SlidersHorizontal, classroom: true },
+  { slug: "categorias", title: "Categorías", group: "Evaluación", icon: SlidersHorizontal },
   { slug: "actividades", title: "Actividades", group: "Evaluación", icon: ClipboardList, classroom: true },
   { slug: "calificaciones", title: "Calificaciones", group: "Evaluación", icon: TableProperties, classroom: true },
   { slug: "publicaciones", title: "Publicaciones", group: "Evaluación", icon: Send, classroom: true },
@@ -60,7 +60,7 @@ export function canVisit(account: WebAccount, slug: Section) {
   if (!access.assigned) return false;
   if (slug === "importaciones" || slug === "comparacion") return access.compare;
   if (slug === "reportes") return access.reports;
-  if (slug === "auditoria") return access.audit;
+  if (slug === "auditoria") return false;
   return delegated.has(slug);
 }
 

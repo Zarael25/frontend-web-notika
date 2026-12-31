@@ -29,7 +29,7 @@ const metrics: Metric[] = [
 const actions: Entry[] = [
   { id: "registrar", label: "Registrar estudiante", section: "estudiantes", icon: UserPlus },
   { id: "registrar", label: "Registrar calificaciones", section: "calificaciones", icon: PenLine },
-  { id: "crear", label: "Crear actividad", section: "actividades", icon: ClipboardPlus },
+  { id: "administrar", label: "Administrar actividades", section: "actividades", icon: ClipboardPlus },
   { id: "importar", label: "Importar desde Classroom", section: "importaciones", icon: FileUp },
   { id: "enviar", label: "Enviar notificaciones", section: "notificaciones", icon: Send },
   { id: "generar", label: "Generar reporte", section: "reportes", icon: ChartColumn },

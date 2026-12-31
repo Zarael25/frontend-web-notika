@@ -1,3 +1,5 @@
+import { ClassroomLink } from "./ClassroomLink";
+import { useSession } from "../auth/session";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, Plus, UserRound } from "lucide-react";
 import type { Course } from "../courses/catalog";
@@ -93,17 +95,12 @@ export function ClassList<T extends SchoolClass>({ rows, admin, url, label, teac
 export function ClassDetail({ row, teacher, label, originCourseId }: {
   row: SchoolClass; teacher: string; label: (id: string) => string; originCourseId?: string;
 }) {
+  const account = useSession();
   return <article className={styles.card}>
     <div className={styles.detail}>
       <h2 className={styles.instructor}><UserRound size={20} />{teacher}</h2>
     </div>
+    {account?.role === "admin" && <ClassroomLink key={row.id} row={row} label={label} />}
     <Roster key={row.id + (originCourseId ?? "")} row={row} label={label} originCourseId={originCourseId} />
-    <table className={styles.maxima}>
-      <caption>Máximos por trimestre</caption>
-      <thead><tr><th>Trimestre</th><th>Prácticos</th><th>Exámenes</th></tr></thead>
-      <tbody>{row.terms.map((term,i) => <tr key={i}>
-        <th scope="row">{i+1}.º</th><td>{term.practice}</td><td>{term.exam}</td>
-      </tr>)}</tbody>
-    </table>
   </article>;
 }

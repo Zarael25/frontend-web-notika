@@ -1,5 +1,8 @@
 "use client";
 
+import {DailyReview} from "../evaluation/DailyReview";
+import { GoogleConnection } from "../evaluation/GoogleConnection";
+
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { redirect, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -93,6 +96,8 @@ export function Shell({ theme, children }: { theme: string; children: ReactNode 
         </header>
         <main className={styles.main}>
           <EvaluationProvider key={account.role}>
+            {admin && current.slug !== "luzmin" && <DailyReview manual={false}/>}
+            {admin && current.slug === "importaciones" && <GoogleConnection />}
             {["instituciones","usuarios","perfil","configuracion","luzmin"].includes(current.slug) ? children :
               !admin && account.access?.assigned === false && current.slug === "dashboard" ?
               <section className={styles.placeholder}><h1>Sin clase habilitada</h1><p>El docente ha pausado el acceso a la clase de prueba.</p></section> : (

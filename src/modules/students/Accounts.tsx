@@ -11,6 +11,7 @@ type Action = { row: Account; password: boolean };
 export function Accounts({ school, name, register }: Props) {
   const [rows, setRows] = useState<Account[]>([]);
   const [profile, setProfile] = useState<string | null>(register ? "" : null);
+  const [classroom, setClassroom] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
@@ -28,6 +29,7 @@ export function Accounts({ school, name, register }: Props) {
   }, [school, version]);
   const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const results = rows.filter(row => (!status || String(row.active) === status) &&
+    (!classroom || String(row.classroomLinked) === classroom) &&
     normalize(row.displayName + " " + row.studentCode).includes(normalize(query)));
   const size = 10;
   const current = Math.min(page, Math.max(0, Math.ceil(results.length / size) - 1));
@@ -50,6 +52,9 @@ export function Accounts({ school, name, register }: Props) {
       <div className={styles.tools}>
         <label><Search size={17} /><input type="search" placeholder="Buscar por nombre o código"
           aria-label="Buscar estudiante" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} /></label>
+        <select aria-label="Vínculo con Classroom" value={classroom} onChange={e => { setClassroom(e.target.value); setPage(0); }}>
+          <option value="">Classroom · Todos</option><option value="true">Vinculados</option><option value="false">Sin vincular</option>
+        </select>
         <select aria-label="Estado de cuenta" value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
           <option value="">Todas las cuentas</option><option value="true">Activas</option><option value="false">Inactivas</option>
         </select>
@@ -57,15 +62,17 @@ export function Accounts({ school, name, register }: Props) {
       {loading ? <p className={styles.empty}>Cargando cuentas…</p> :
         error ? <p className={styles.empty} role="alert">{error}</p> :
         results.length === 0 ? <p className={styles.empty}>{rows.length ? "Sin coincidencias" : "Sin cuentas registradas"}</p> :
+        <><div className={styles.columns} aria-hidden="true"><span>Estudiante</span><span>Classroom</span><span>Cuenta</span><span>Acciones</span></div>
         <ul className={styles.accounts}>{results.slice(start, start + size).map(row => <li key={row.id}>
           <div><strong>{row.displayName}</strong><small>{row.studentCode}{row.hasSingleSurname && " · Apellido único"}</small></div>
+          <span data-linked={row.classroomLinked}><b>Classroom · </b>{row.classroomLinked ? "Vinculado" : "Sin vincular"}</span>
           <span data-active={row.active}>{row.active ? "Activa" : "Inactiva"}</span>
           <div className={styles.header}>
             <button aria-label={"Ver ficha de " + row.displayName} onClick={() => setProfile(row.id)}>Ver ficha</button>
             {row.active && <button onClick={() => setAction({ row, password: true })}>Cambiar contraseña</button>}
             <button onClick={() => setAction({ row, password: false })}>{row.active ? "Desactivar" : "Reactivar"}</button>
           </div>
-        </li>)}</ul>}
+        </li>)}</ul></>}
       {!loading && !error && results.length > 0 && <footer>
         <small>{start + 1}–{Math.min(start + size, results.length)} de {results.length}</small>
         <button disabled={!current} onClick={() => setPage(current - 1)}>Anterior</button>
@@ -74,9 +81,14 @@ export function Accounts({ school, name, register }: Props) {
     </div>
     {profile !== null && !loading && !error && <StudentProfile key={profile} school={school} schoolName={name}
       rows={rows} student={profile || undefined} open={setProfile} close={() => setProfile(null)}
+      unlinked={updated => {
+        setRows(data => data.map(row => row.id === updated.id ? updated : row));
+        setNotice(updated.displayName + " · Vínculo de Classroom eliminado.");
+        setProfile(null);
+      }}
       saved={saved => {
         setNotice(saved.displayName + " · " + saved.studentCode + (profile ? " · Ficha actualizada." : " · Registro completado."));
-        setProfile(null); setQuery(""); setStatus(""); setPage(0); refresh();
+        setProfile(null); setQuery(""); setStatus(""); setClassroom(""); setPage(0); refresh();
       }} />}
     {action && <Confirm {...action} school={school} close={() => setAction(undefined)} saved={updated => {
       setRows(data => data.map(row => row.id === updated.id ? updated : row));

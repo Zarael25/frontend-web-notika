@@ -31,3 +31,13 @@
 
 .roster .action { margin-top: 7px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--focus); background: var(--surface); font-weight: 650; }
 .roster .action:disabled { opacity: .6; }
+
+.selection, .pick { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.selection { background:var(--surface); padding:6px 20px 14px; font-size:.88rem; }
+.selection span { margin-right:auto; }
+.roster .selection button { padding:9px 12px; border:1px solid var(--line); border-radius:9px; }
+.roster .selection button:last-child { background:var(--cyan); color:var(--ink); }
+.selection button:disabled { opacity:.55; }
+.pick { cursor:pointer; justify-content:center; min-width:24px; }
+.pick input { width:18px; height:18px; margin:0; cursor:pointer; }
+.scroll tr:has(.pick input:checked) { background:color-mix(in srgb,var(--cyan) 12%,var(--surface)); }

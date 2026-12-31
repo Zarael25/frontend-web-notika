@@ -44,7 +44,6 @@ export function ClassDialog({ subject, year, courses, close, saved }: {
     try {
       const row = await createClass(school, year, {
         subjectId: subject.id, teacherId: String(form.get("teacher")), courseIds: chosen,
-        terms: [1,2,3].map(i => ({ practice: Number(form.get("practice" + i)), exam: Number(form.get("exam" + i)) })),
       });
       saved([...used, ...row.courseIds]);
     } catch (reason) {
@@ -74,15 +73,7 @@ export function ClassDialog({ subject, year, courses, close, saved }: {
             {label(c)}
           </label>)}
         </fieldset>
-        <div className={styles.limits}>
-          <span>Máximos</span><span>Prácticos</span><span>Exámenes</span>
-          {[1,2,3].map(i => <div key={i}>
-            <span>{i}.º trimestre</span>
-            <input aria-label={"Prácticos trimestre " + i} type="number" name={"practice"+i} required min="1" defaultValue="40" />
-            <input aria-label={"Exámenes trimestre " + i} type="number" name={"exam"+i} required min="1" defaultValue="45" />
-          </div>)}
-        </div>
-        <p>Los promedios quedan ocultos. Los estudiantes se matriculan después.</p>
+        <p>La clase usará los máximos de la gestión definidos en Categorías. Los promedios empiezan ocultos.</p>
         <footer><button type="button" disabled={busy} onClick={close}>Cancelar</button>
           <button className={styles.primary} disabled={busy || !chosen.length}>{busy ? "Guardando…" : "Crear clase"}</button>
         </footer>

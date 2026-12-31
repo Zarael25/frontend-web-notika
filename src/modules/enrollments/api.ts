@@ -15,8 +15,8 @@ function valid(row: AnnualStudent) {
       validId(row.courseId) && validId(row.enrollmentId) && Number.isSafeInteger(row.listNumber) && Number(row.listNumber) > 0);
 }
 
-async function request(id: string, year: string, body?: object, transfer = false): Promise<AnnualStudent[]> {
-  const params = new URLSearchParams({ id, year, resource: transfer ? "transfer" : "enrollments" });
+async function request(id: string, year: string, body?: object, transfer: boolean | "group" = false): Promise<AnnualStudent[]> {
+  const params = new URLSearchParams({ id, year, resource: transfer === "group" ? "group-transfer" : transfer ? "transfer" : "enrollments" });
   const response = await fetch("/api/institutions?" + params, {
     method: body ? "POST" : "GET", cache: "no-store",
     headers: { "Content-Type": "application/json", "X-Notika-Client": "web" },
@@ -35,6 +35,18 @@ async function request(id: string, year: string, body?: object, transfer = false
 }
 
 export const listAnnual = (id: string, year: string) => request(id, year);
+
+export async function transferGroup(id: string, year: string, selected: AnnualStudent[], courseId: string, confirmed: boolean) {
+  if (!confirmed || !selected.length || selected.some(row => !row.enrollmentId || row.courseId === courseId))
+    throw new Error("Revisa los estudiantes y confirma el destino.");
+  const students = selected.map(({ studentId, enrollmentId, revision }) => ({
+    studentId, fromEnrollmentId: enrollmentId, revision,
+  }));
+  const rows = await request(id, year, { students, courseId, confirmed }, "group");
+  const moved = new Set(rows.filter(row => row.courseId === courseId).map(row => row.studentId));
+  if (students.some(row => !moved.has(row.studentId))) throw new Error("Actualiza la lista para verificar los traslados.");
+  return rows;
+}
 
 export async function saveAnnual(id: string, year: string, student: AnnualStudent, courseId: string, confirmed: boolean) {
   const transfer = !!student.enrollmentId;

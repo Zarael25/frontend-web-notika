@@ -27,7 +27,7 @@ export type Book = { audit?: AuditEntry[]; reportFilters?: ReportFilters; notice
 export type Target = { key: string; label: string; book: Book };
 export type Workspace = {
   keyId: string;
-  book: Book; students: Student[]; targets: Target[]; history: Target[];
+  book: Book; students: Student[]; targets: Target[];
   update: (changes: Record<string, Book>, events?: AuditChange[]) => void;
 };
 

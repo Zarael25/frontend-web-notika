@@ -1,4 +1,5 @@
 export type Account = {
+  classroomLinked: boolean;
   id: string; hasSingleSurname: boolean; studentCode: string; displayName: string; active: boolean; revision: number;
 };
 
@@ -21,7 +22,7 @@ async function send(id: string, method: string, student?: string, body?: object,
 }
 
 function valid(row: Account) {
-  return row && /^[a-f0-9]{24}$/.test(row.id) && /^EST-\d+$/.test(row.studentCode) &&
+  return row && typeof row.classroomLinked === "boolean" && /^[a-f0-9]{24}$/.test(row.id) && /^EST-\d+$/.test(row.studentCode) &&
     typeof row.displayName === "string" && typeof row.active === "boolean" &&
     Number.isSafeInteger(row.revision) && row.revision > 0;
 }
@@ -43,15 +44,26 @@ export async function updateAccount(id: string, row: Account, password?: string)
   return saved;
 }
 
-export type Profile = Account & { identityNumber: string; email?: string; mobilePhone?: string };
+export type Profile = Account & { classroomUserId?: string; identityNumber: string; email?: string; mobilePhone?: string };
 export type Fields = Pick<Profile, "identityNumber" | "displayName" | "hasSingleSurname" | "email" | "mobilePhone">;
 
 function profile(data: Profile, student?: string) {
-  if (!valid(data) || (student && student !== data.id) || typeof data.hasSingleSurname !== "boolean" ||
+  if (!valid(data) || !!data.classroomLinked !== !!data.classroomUserId || (student && student !== data.id) || typeof data.hasSingleSurname !== "boolean" ||
       typeof data.identityNumber !== "string" || !data.identityNumber.trim() ||
       [data.email, data.mobilePhone].some(value => value !== undefined && typeof value !== "string"))
     throw new Error("No se pudo verificar la ficha.");
   return data;
+}
+
+export async function unlinkClassroom(school: string, previous: Profile): Promise<Account> {
+  if (!previous.classroomUserId) throw new Error("La ficha ya está sin vincular.");
+  const saved = await send(school, "PATCH", previous.id, {
+    revision: previous.revision, classroomUserId: previous.classroomUserId, confirmed: true,
+  }, "student-classroom");
+  if (!valid(saved) || saved.id !== previous.id || saved.studentCode !== previous.studentCode ||
+      saved.revision !== previous.revision + 1 || saved.classroomLinked !== false)
+    throw new Error("Actualiza la lista para verificar la desvinculación.");
+  return saved;
 }
 
 export async function getProfile(school: string, student: string) {

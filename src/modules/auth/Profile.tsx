@@ -1,3 +1,4 @@
+import {DailyReview} from "../evaluation/DailyReview";
 import Link from "next/link";
 import { useState } from "react";
 import { Bell, Clock3, FileSpreadsheet, LogOut, Palette, ShieldCheck, Sparkles } from "lucide-react";
@@ -103,10 +104,10 @@ export function GeneralSettings() {
     </div>
     <h2>Conexiones y automatización</h2>
     <div className={s.card}>
-      <div className={s.row}><Clock3 size={20}/><div className={s.grow}><h3>Revisión de las 20:00 · Bolivia</h3><p>America/La_Paz · La programación se habilitará con el backend.</p></div><Link href="/luzmin">Ver Luzmin</Link></div>
+      <div className={s.row}><Clock3 size={20}/><div className={s.grow}><h3>Revisión de las 20:00 · Bolivia</h3><p>America/La_Paz · Consulta el estado y los pendientes en Luzmin.</p></div><Link href="/luzmin">Ver Luzmin</Link></div>
       <div className={s.row}><div className={s.grow}><h3>Google Classroom y Google Sheets</h3>
         <p>Importación de solo lectura y verificación de notas aprobadas. El Excel institucional se procesa manualmente.</p></div>
-        <span className={s.badge} data-state="off">Sin conexión</span></div>
+        <Link href="/importaciones">Ver conexión</Link></div>
     </div>
   </section>;
 }
@@ -127,8 +128,8 @@ export function AssistantScope({admin}: {admin:boolean}) {
       <div key={key} className={s.row}><div className={s.grow}>{grants[key]}</div>
         <span className={s.badge} data-state={active && access[key] ? "ok" : "off"}>{active && access[key] ? "Permitido" : "Desactivado"}</span>
       </div>)}</div>
-    <div className={s.card}><div className={s.row}><Clock3 size={20}/><div className={s.grow}><h3>Resumen de las 20:00 · Bolivia</h3>
-      <p>Automatización inactiva. El docente revisa las propuestas y decide si las aprueba, rechaza o deja pendientes. Los avisos requieren su autorización.</p></div>
-      {(admin || active) && <Link href="/borradores">Revisar cambios</Link>}</div></div>
+    {admin ? <DailyReview manual/> : <div className={s.card}><div className={s.row}><Clock3 size={20}/><div className={s.grow}><h3>Resumen de las 20:00 · Bolivia</h3>
+      <p>El docente revisa las propuestas y decide si las aprueba, rechaza o deja pendientes. Los avisos requieren su autorización.</p></div>
+      {active && <Link href="/borradores">Revisar cambios</Link>}</div></div>}
   </section>;
 }
