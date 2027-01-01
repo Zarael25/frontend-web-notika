@@ -1,3 +1,5 @@
+import { GradeNotices } from "../evaluation/GradeNotices";
+import { terms } from "../periods/calendar";
 import React from "react";
 import Link from "next/link";
 import {
@@ -15,7 +17,7 @@ import { RecentActivity } from "./RecentActivity";
 import styles from "./dashboard.module.css";
 
 type Entry = { id: string; label: string; section: Section; icon: LucideIcon };
-type Metric = Entry & { id: keyof NonNullable<ReturnType<typeof getSummary>>; color: string };
+type Metric = Entry & { id: "notices" | keyof NonNullable<ReturnType<typeof getSummary>>; color: string };
 
 const metrics: Metric[] = [
   { id: "students", label: "Estudiantes matriculados", section: "matriculas", icon: Users, color: "cyan" },
@@ -43,7 +45,7 @@ export function dashboardDestination(slug: string, action?: string, metric?: str
 export function Dashboard({ account }: { account: WebAccount }) {
   const filters = useAcademicFilters();
   const displayName = useDisplayName(account);
-  const { current } = useClassBook();
+  const { current, selected, institution, period, term } = useClassBook();
   const summary = getSummary(account.role, filters, current);
   const admin = account.role === "admin";
 
@@ -77,16 +79,17 @@ export function Dashboard({ account }: { account: WebAccount }) {
       <section aria-labelledby="summary-title">
         <div className={styles.heading}>
           <h2 id="summary-title">Resumen académico</h2>
-          <small>Datos de prueba · {admin ? filters.schoolName : "Clase asignada"}</small>
+          <small>{admin && current ? "Avisos reales · Otras cifras de prueba" : "Datos de prueba"} · {admin ? filters.schoolName : "Clase asignada"}</small>
         </div>
         <div className={styles.metrics} aria-live="polite" aria-atomic="true">
           {summary ? metrics.map((item,index) => (
             <React.Fragment key={item.id}>
               {index === 3 && <div style={{gridColumn:"1 / -1"}}>{current ? filters.subject + " · " + current.label : "Sin clase seleccionada"}</div>}
-              {canVisit(account,item.section) && (
+              {canVisit(account,item.section) && (item.id!=="notices" || (admin && current)) && (
             <Link key={item.id} href={`/${item.section}?indicador=${item.id}`}>
               <span data-color={item.color}><item.icon size={23} aria-hidden /></span>
-              <div><strong>{summary[item.id]}</strong>{item.label}</div>
+              <div><strong>{item.id==="notices" ? current && institution && selected && <GradeNotices mode="counter"
+                scope={{id:institution.id,year:period,courseId:current.courseId,subjectId:selected.id,ordinal:terms.findIndex(t=>t===term)+1}}/> : summary[item.id]}</strong>{item.label}</div>
               <ArrowUpRight size={16} aria-hidden />
             </Link>
               )}

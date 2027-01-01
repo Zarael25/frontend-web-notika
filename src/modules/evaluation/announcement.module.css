@@ -1,0 +1,6 @@
+.fields { min-width:0; margin:18px 0; padding:16px; border:1px solid var(--line); border-radius:14px; }
+.fields legend { font-weight:700; padding:0 6px; }
+.fields label { display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:12px; font-size:.9rem; font-weight:600; }
+.fields input,.fields textarea { grid-column:1/-1; min-width:0; padding:12px; font:inherit; font-weight:400; color:var(--text); background:var(--canvas); border:1px solid var(--line); border-radius:10px; }
+.fields textarea { resize:vertical; line-height:1.5; }
+.fields small { grid-area:1/2; font-weight:400; font-variant-numeric:tabular-nums; }

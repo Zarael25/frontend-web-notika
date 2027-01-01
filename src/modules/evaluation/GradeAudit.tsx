@@ -5,6 +5,12 @@ import s from "./evaluation.module.css";
 import ui from "./submissions.module.css";
 
 const labels:Record<string,string>={
+  "notice.history":"Consulta del historial de envíos",
+  "notice.retry":"Reintento de entregas pendientes",
+  "notice.preview":"Vista previa de avisos y comunicados",
+  "notice.confirm":"Entrega en bandeja",
+  "notice.replay":"Confirmación repetida sin nuevo envío",
+  "notice.recipients":"Consulta de destinatarios y notas pendientes",
   "review.daily":"Resumen diario de Luzmin",
   "review.approved":"Aprobación de notas","review.rejected":"Rechazo de notas",
   "sheet.verify":"Verificación y publicación de notas",

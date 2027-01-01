@@ -15,7 +15,7 @@ type Props = {
 
 export function Sidebar({ account, current, compact, onClose }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const available = routes.filter(item => item.group !== "Cuenta" && canVisit(account, item.slug));
+  const available = routes.filter(item => item.group !== "Cuenta" && (account.role === "admin" || item.slug !== "notificaciones") && canVisit(account, item.slug));
   const groups = [...new Set(available.map(item => item.group))];
 
   return (

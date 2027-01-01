@@ -1,4 +1,4 @@
-export function institutionPath(method: string, params: URLSearchParams) {
+export function institutionPath(method: string, params: URLSearchParams): string | null {
   const id = params.get("id");
   const resource = params.get("resource");
   if(resource==="daily-review" || resource==="trial-review")
@@ -42,7 +42,18 @@ export function institutionPath(method: string, params: URLSearchParams) {
         (method !== "POST" && !(method === "GET" && resource === "enrollments"))) return null;
     return path + "/years/" + year + "/enrollments" + (resource === "enrollments" ? "" : "/" + resource);
   }
-  if (resource === "daily" || resource === "verify" || resource === "sync" || resource === "decisions" || resource === "sync-preview" || resource === "headers" || resource === "codes" || resource === "sheet" || resource === "gradebook" || resource === "audit" || resource === "comparison" || resource === "activity" || resource === "exclusions" || resource === "drafts") {
+  if (resource && ["notice-recipients","announcement-recipients","notice-history","announcement-history"].includes(resource)) {
+    const kind=resource.startsWith("announcement-")?"announcement":"grades";
+    const courseId=params.get("courseId");
+    if(params.size!==new Set(params.keys()).size || method!=="GET" || !courseId || !objectId.test(courseId) || params.size!==6) return null;
+    const base=new URLSearchParams(params);
+    base.delete("courseId");
+    base.set("resource","gradebook");
+    const book=institutionPath("GET",base);
+    const route=resource.endsWith("-history")?"notice-history":"notice-recipients";
+    return book ? book+"/"+route+"?kind="+kind+"&courseId="+courseId : null;
+  }
+  if (resource === "notice-retry" || resource === "notice-preview" || resource === "notice-confirm" || resource === "daily" || resource === "verify" || resource === "sync" || resource === "decisions" || resource === "sync-preview" || resource === "headers" || resource === "codes" || resource === "sheet" || resource === "gradebook" || resource === "audit" || resource === "comparison" || resource === "activity" || resource === "exclusions" || resource === "drafts") {
     const ordinal=params.get("ordinal");
     if ((resource==="sheet"?!["GET","POST"].includes(method):method!==(resource==="daily" || resource==="sync-preview" || resource==="gradebook" || resource==="audit" || resource==="comparison"?"GET":"POST")) || !id || !year || !/^[1-9][0-9]{3}$/.test(year) || !classId || !objectId.test(classId) ||
       !ordinal || !/^[123]$/.test(ordinal) || params.size!==5) return null;

@@ -49,7 +49,7 @@ const delegated: ReadonlySet<Section> = new Set<Section>([
   "instituciones", "cursos", "materias",
   "estudiantes", "matriculas", "calificaciones",
   "publicaciones", "luzmin", "borradores",
-  "notificaciones", "comunicados",
+  "notificaciones", // Personal account bell only.
 ]);
 
 export function canVisit(account: WebAccount, slug: Section) {

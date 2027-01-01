@@ -1,0 +1,9 @@
+.history { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--line); }
+.history > button { justify-self:start; }
+.history details { border:1px solid var(--line); border-radius:14px; padding:14px; min-width:0; }
+.history summary { cursor:pointer; font-weight:700; font-size:.94rem; }
+.history summary small { display:block; margin:6px 0 0 18px; font-weight:400; }
+.history details button { margin-top:12px; }
+.history ul { padding-left:20px; max-height:32vh; overflow:auto; }
+.history li { font-size:.85rem; margin:10px 0; }
+.message { white-space:pre-wrap; margin-top:12px; overflow-wrap:anywhere; }

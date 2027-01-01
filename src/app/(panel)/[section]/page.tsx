@@ -18,7 +18,9 @@ export default async function SectionPage({ params, searchParams }: Props) {
   const { section } = await params;
   const route = routeFor("/" + section);
   if (!route) notFound();
-  if (!canVisit(await requireAccount(), route.slug)) redirect("/dashboard");
+  const account = await requireAccount();
   const { accion, indicador } = await searchParams;
+  if (!canVisit(account, route.slug) ||
+      (route.slug === "notificaciones" && accion !== "cuenta" && account.role !== "admin")) redirect("/dashboard");
   return <PanelContent slug={section} action={accion} metric={indicador} />;
 }

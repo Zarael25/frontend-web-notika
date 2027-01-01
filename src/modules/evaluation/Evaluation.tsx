@@ -1,3 +1,4 @@
+import { GradeNotices } from "./GradeNotices";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, FlaskConical } from "lucide-react";
@@ -13,7 +14,6 @@ import { SavedGradebook } from "./SavedGradebook";
 import { GradeAudit } from "./GradeAudit";
 import { appendEvents } from "./Audit";
 import { Reports } from "./Reports";
-import { Notices } from "./Notices";
 import { Review } from "./Review";
 import { checkApprovals } from "./reviewModel";
 import { Imports } from "./Imports";
@@ -103,6 +103,12 @@ export function Evaluation({ page, action, metric, admin }: {
     {admin && <Link href="/materias">Revisar materias</Link>}
   </div>;
 
+  const scope={id:institution.id,year:period,courseId:current.courseId,subjectId:selected.id,ordinal:terms.findIndex(t=>t===term)+1};
+  if(page==="notificaciones" || page==="comunicados")return admin?<section className={s.page}>
+    <div className={s.header}><div><h1>{title}</h1><p>{subject} · {current.label} · {term}</p></div>
+      <Link href={"/"+next}>{label}<ArrowRight size={17}/></Link></div>
+    <GradeNotices scope={scope} mode={page==="comunicados"?"announcement":"send"} action={page==="notificaciones"?action:undefined}/>
+  </section>:<p>Solo el administrador puede preparar avisos.</p>;
   if (failed || limits?.mixed) return <div className={s.empty}><h1>{title}</h1>
     <p role="alert">{failed ? "No se pudieron verificar los máximos de la gestión." : "Hay máximos distintos en esta gestión. El administrador debe unificarlos en Categorías."}</p>
     {admin && <Link href="/categorias">Revisar categorías</Link>}</div>;
@@ -110,6 +116,7 @@ export function Evaluation({ page, action, metric, admin }: {
   if((page==="borradores" || page==="publicaciones") && admin)return <section className={s.page}>
     <div className={s.header}><div><h1>{title}</h1><p>{subject} · {current.label} · {term}</p></div>
       <Link href="/importaciones">Importaciones<ArrowRight size={17}/></Link></div>
+    {page==="publicaciones" && <GradeNotices scope={scope} mode="publications"/>}
     <SheetDestinations reviewOnly key={[institution.id,period,current.courseId,selected.id,term].join(":")}
       school={institution.id} year={period} course={current.courseId} subject={selected.id} ordinal={terms.findIndex(t=>t===term)+1}/>
   </section>;
@@ -153,9 +160,6 @@ export function Evaluation({ page, action, metric, admin }: {
     <p className={s.note}><FlaskConical size={17} />Simulación en esta pestaña. Al recargar se descartan los cambios. No se envían avisos.</p>
     {page === "reportes" || page === "exportaciones" ?
         <Reports {...workspace} admin={admin} exporting={page === "exportaciones"} context={[institution.name, period, term, current.label, subject]} /> :
-      page === "notificaciones" || page === "comunicados" ?
-        <Notices key={action} {...workspace} admin={admin} grades={page === "notificaciones"} subject={subject}
-          initial={action?.startsWith("aviso-") ? action.slice(6) : ""} /> :
       page === "borradores" ? <Review {...workspace} admin={admin} /> :
       page === "importaciones" ? <Imports {...workspace} admin={admin} /> :
       <Publications admin={admin} {...workspace} />}
